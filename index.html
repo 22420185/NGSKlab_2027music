@@ -331,15 +331,26 @@
     <!-- 操作バー＆9人フィルタ -->
     <section class="space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2.5">
-        <div class="flex items-center gap-2">
-          <h2 id="active-filter-label" class="text-base sm:text-lg font-extrabold tracking-tight text-ink">すべての共有曲</h2>
-          <span id="filtered-count-badge" class="font-mono text-xs font-bold px-2 py-0.5 rounded-md bg-surfaceSubtle border border-hairline text-inkMuted">0曲</span>
+        <div class="flex items-center gap-2 min-w-0">
+          <h2 id="active-filter-label" class="text-base sm:text-lg font-extrabold tracking-tight text-ink truncate">すべての共有曲</h2>
+          <span id="filtered-count-badge" class="font-mono text-xs font-bold px-2 py-0.5 rounded-md bg-surfaceSubtle border border-hairline text-inkMuted shrink-0">0曲</span>
         </div>
 
-        <!-- 右：プレイリスト出力 & 検索アイコン開閉 -->
-        <div class="flex flex-wrap items-center gap-2">
+        <!-- 右：開催回セレクト & プレイリスト出力 & 検索アイコン開閉 -->
+        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
+          <!-- 開催回（水曜基準）ドロップダウン -->
+          <div class="flex items-center bg-surface border border-hairline rounded-lg px-2.5 py-1.5 shadow-2xs flex-1 sm:flex-initial min-w-0">
+            <svg class="w-3.5 h-3.5 text-vermilion mr-1.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
+            </svg>
+            <select id="week-filter-select"
+              class="bg-transparent text-xs sm:text-sm font-bold text-ink focus:outline-none cursor-pointer w-full sm:w-auto truncate">
+              <option value="all">すべての回</option>
+            </select>
+          </div>
+
           <button onclick="openPlaylistModal()"
-            class="ripple-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-ink hover:bg-ink/88 text-paper text-xs sm:text-sm font-bold shadow-2xs cursor-pointer">
+            class="ripple-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-ink hover:bg-ink/88 text-paper text-xs sm:text-sm font-bold shadow-2xs cursor-pointer shrink-0">
             <svg class="w-4 h-4 text-vermilion" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 12h16.5m-16.5 3.75h16.5M3.75 19.5h16.5M5.625 4.5h12.75a1.875 1.875 0 010 3.75H5.625a1.875 1.875 0 010-3.75z" />
             </svg>
@@ -379,7 +390,7 @@
 
     <!-- 曲カード一覧（スマホ縦2列・タブレット以上3列） -->
     <section>
-      <div id="songs-grid" class="grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-4">
+      <div id="songs-grid" class="space-y-6">
         <!-- JSでカード描画 -->
       </div>
 
@@ -436,11 +447,19 @@
 
         <!-- フォームA：1曲追加・編集 -->
         <div id="panel-single" class="space-y-4">
-          <div>
-            <label class="block text-xs font-extrabold text-ink mb-1.5">投稿メンバー</label>
-            <select id="single-member-select"
-              class="w-full rounded-lg border border-hairline bg-paper px-3.5 py-2.5 text-sm font-bold text-ink focus:outline-none focus:border-ink">
-            </select>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="single-member-select" class="block text-xs font-extrabold text-ink mb-1.5">投稿メンバー</label>
+              <select id="single-member-select"
+                class="w-full rounded-lg border border-hairline bg-paper px-3.5 py-2.5 text-sm font-bold text-ink focus:outline-none focus:border-ink">
+              </select>
+            </div>
+            <div>
+              <label for="single-week-select" class="block text-xs font-extrabold text-ink mb-1.5">対象ゼミ回（火〜翌月曜）</label>
+              <select id="single-week-select"
+                class="w-full rounded-lg border border-hairline bg-paper px-3.5 py-2.5 text-sm font-bold text-ink focus:outline-none focus:border-ink">
+              </select>
+            </div>
           </div>
 
           <div>
@@ -774,6 +793,7 @@
       myApp: 'spotify',
       listenedIds: new Set(),
       filterMode: 'all',
+      weekFilter: 'all',
       searchQuery: '',
       parsedSlackItems: [],
       rouletteSong: null,
@@ -851,6 +871,18 @@
       if (searchInput) {
         searchInput.addEventListener('input', (e) => {
           state.searchQuery = e.target.value;
+          renderAll();
+        });
+      }
+
+      const weekSelect = document.getElementById('week-filter-select');
+      if (weekSelect) {
+        weekSelect.addEventListener('change', (e) => {
+          state.weekFilter = e.target.value;
+          const filtered = getFilteredSongs();
+          if (filtered.length > 0 && (!state.rouletteSong || !filtered.some(s => String(s.id) === String(state.rouletteSong.id)))) {
+            state.rouletteSong = filtered[0];
+          }
           renderAll();
         });
       }
@@ -1010,6 +1042,85 @@
     // ==========================================
     // 3. メイン描画（ルーレット・フィルタ・曲カード一覧）
     // ==========================================
+    function parseLocalDate(dateStr) {
+      const s = String(dateStr || '').trim();
+      if (!s) return null;
+      const m = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+      if (m) {
+        return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+      }
+      const parsed = new Date(s);
+      if (!isNaN(parsed.getTime())) {
+        return new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+      }
+      return null;
+    }
+
+    function formatDateIso(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    // 火曜(2)〜翌週月曜(1) の投稿を、その週の水曜(3)の開催回(YYYY-MM-DD)へ変換
+    function getSeminarWednesdayIso(dateStr) {
+      const d = parseLocalDate(dateStr);
+      if (!d) return 'unknown';
+      const day = d.getDay(); // 0:日, 1:月, 2:火, 3:水, 4:木, 5:金, 6:土
+      const daysSinceTuesday = (day - 2 + 7) % 7;
+      const diffToWednesday = 1 - daysSinceTuesday;
+      const wed = new Date(d.getFullYear(), d.getMonth(), d.getDate() + diffToWednesday);
+      return formatDateIso(wed);
+    }
+
+    function formatWednesdayLabel(wedIso) {
+      if (!wedIso || wedIso === 'unknown') return '日付未設定';
+      const d = parseLocalDate(wedIso);
+      if (!d) return wedIso;
+      return `${d.getMonth() + 1}/${d.getDate()}(水)`;
+    }
+
+    function getAvailableWeeks() {
+      const map = new Map();
+      state.songs.forEach(s => {
+        const key = getSeminarWednesdayIso(s.date);
+        map.set(key, (map.get(key) || 0) + 1);
+      });
+
+      return Array.from(map.entries())
+        .sort((a, b) => {
+          if (a[0] === 'unknown') return 1;
+          if (b[0] === 'unknown') return -1;
+          return b[0].localeCompare(a[0]);
+        })
+        .map(([key, count]) => ({
+          key,
+          label: formatWednesdayLabel(key),
+          count
+        }));
+    }
+
+    function renderWeekFilterOptions() {
+      const select = document.getElementById('week-filter-select');
+      if (!select) return;
+
+      const weeks = getAvailableWeeks();
+      if (state.weekFilter !== 'all' && !weeks.some(w => w.key === state.weekFilter)) {
+        state.weekFilter = 'all';
+      }
+
+      const optionsHtml = [
+        `<option value="all">すべての回</option>`,
+        ...weeks.map(w =>
+          `<option value="${escapeHtml(w.key)}">${escapeHtml(w.label)}（${w.count}曲）</option>`
+        )
+      ].join('');
+
+      select.innerHTML = optionsHtml;
+      select.value = state.weekFilter;
+    }
+
     function updateSelectedAppDot() {
       const dot = document.getElementById('selected-app-dot');
       const info = APP_CONFIG[state.myApp] || APP_CONFIG.spotify;
@@ -1017,6 +1128,7 @@
     }
 
     function renderAll() {
+      renderWeekFilterOptions();
       renderRouletteCard();
       renderFilterPills();
       renderSongsGrid();
@@ -1025,6 +1137,9 @@
     function getFilteredSongs() {
       const q = state.searchQuery.trim().toLowerCase();
       return state.songs.filter(s => {
+        if (state.weekFilter !== 'all') {
+          if (getSeminarWednesdayIso(s.date) !== state.weekFilter) return false;
+        }
         if (state.filterMode !== 'all') {
           if (displayCleanText(s.member) !== state.filterMode) return false;
         }
@@ -1047,9 +1162,12 @@
       if (!container) return;
 
       if (labelEl) {
+        const weekPrefix = state.weekFilter !== 'all'
+          ? `${formatWednesdayLabel(state.weekFilter)} · `
+          : '';
         labelEl.textContent = state.filterMode === 'all'
-          ? 'すべての共有曲'
-          : `${state.filterMode} の共有曲`;
+          ? `${weekPrefix}すべての共有曲`
+          : `${weekPrefix}${state.filterMode} の共有曲`;
       }
 
       const items = [
@@ -1078,6 +1196,7 @@
 
     function resetFilters() {
       state.filterMode = 'all';
+      state.weekFilter = 'all';
       state.searchQuery = '';
       const input = document.getElementById('search-input');
       if (input) input.value = '';
@@ -1117,19 +1236,105 @@
     function renderSkeletonGrid() {
       const grid = document.getElementById('songs-grid');
       if (!grid) return;
-      grid.innerHTML = Array.from({ length: 6 }).map(() => `
-        <div class="bg-surface border border-hairline rounded-2xl overflow-hidden flex flex-col">
-          <div class="aspect-square w-full skeleton-shimmer"></div>
-          <div class="p-3 space-y-2">
-            <div class="h-3.5 w-3/4 rounded skeleton-shimmer"></div>
-            <div class="h-3 w-1/2 rounded skeleton-shimmer"></div>
-            <div class="pt-2 flex justify-between items-center">
-              <div class="h-3 w-14 rounded skeleton-shimmer"></div>
-              <div class="h-6 w-14 rounded-lg skeleton-shimmer"></div>
+      grid.innerHTML = `
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-4">
+          ${Array.from({ length: 6 }).map(() => `
+            <div class="bg-surface border border-hairline rounded-2xl overflow-hidden flex flex-col">
+              <div class="aspect-square w-full skeleton-shimmer"></div>
+              <div class="p-3 space-y-2">
+                <div class="h-3.5 w-3/4 rounded skeleton-shimmer"></div>
+                <div class="h-3 w-1/2 rounded skeleton-shimmer"></div>
+                <div class="pt-2 flex justify-between items-center">
+                  <div class="h-3 w-14 rounded skeleton-shimmer"></div>
+                  <div class="h-6 w-14 rounded-lg skeleton-shimmer"></div>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function renderSongCardHtml(song, idx, appInfo) {
+      const cleanTitle = displayCleanText(song.title);
+      const cleanArtist = displayCleanText(song.artist);
+      const cleanMember = displayCleanText(song.member);
+      const cleanComment = displayCleanText(song.comment);
+      const playUrl = buildAppLink(song, state.myApp);
+      const isListened = state.listenedIds.has(String(song.id));
+      const artworkUrl = getResolvedArtwork(song);
+
+      const coverHtml = artworkUrl
+        ? `<img src="${escapeHtml(artworkUrl)}" alt="${escapeHtml(cleanTitle)}" loading="lazy"
+             onerror="this.parentElement.innerHTML = getVinylPlaceholderHtml('${escapeHtml(cleanTitle)}')"
+             class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]">`
+        : getVinylPlaceholderHtml(cleanTitle);
+
+      return `
+        <article style="--stagger: ${Math.min(idx, 14)}"
+          class="card-enter group bg-surface border border-hairline rounded-2xl overflow-hidden flex flex-col justify-between shadow-2xs hover:border-ink/30 transition-colors">
+
+          <div>
+            <!-- 正方形ジャケットエリア -->
+            <div class="relative aspect-square w-full bg-surfaceSubtle overflow-hidden border-b border-hairline/70">
+              ${coverHtml}
+
+              <!-- 左上：投稿メンバーバッジ -->
+              <span class="absolute top-2 left-2 max-w-[64%] truncate px-2 py-0.5 rounded-md bg-ink/82 backdrop-blur-xs text-paper text-[10px] sm:text-[11px] font-extrabold shadow-2xs">
+                ${escapeHtml(cleanMember)}
+              </span>
+
+              <!-- 右上：視聴済みチェック & 編集アイコン -->
+              <div class="absolute top-2 right-2 flex items-center gap-1">
+                <button type="button" onclick="toggleListened(event, '${escapeHtml(String(song.id))}')" title="聴いたチェック"
+                  class="w-7 h-7 rounded-full flex items-center justify-center backdrop-blur-xs border shadow-2xs cursor-pointer ${
+                    isListened
+                      ? 'bg-forest border-forest text-white'
+                      : 'bg-surface/88 hover:bg-surface border-hairline text-inkMuted'
+                  }">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                  </svg>
+                </button>
+
+                <button type="button" onclick="openEditModal('${escapeHtml(String(song.id))}')" title="編集・削除"
+                  class="w-7 h-7 rounded-full bg-surface/88 hover:bg-surface border border-hairline text-inkMuted hover:text-ink flex items-center justify-center backdrop-blur-xs shadow-2xs cursor-pointer">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- 曲タイトル・アーティスト・コメント -->
+            <div class="p-2.5 sm:p-3.5 space-y-1">
+              <h3 class="text-xs sm:text-sm font-extrabold text-ink leading-snug line-clamp-1" title="${escapeHtml(cleanTitle)}">
+                ${escapeHtml(cleanTitle)}
+              </h3>
+              <p class="text-[11px] sm:text-xs font-medium text-inkMuted line-clamp-1" title="${escapeHtml(cleanArtist)}">
+                ${escapeHtml(cleanArtist)}
+              </p>
+              ${cleanComment ? `
+                <p class="pt-1 text-[11px] text-ink/80 leading-relaxed line-clamp-2">
+                  ${escapeHtml(cleanComment)}
+                </p>
+              ` : ''}
             </div>
           </div>
-        </div>
-      `).join('');
+
+          <!-- 最下部：左に日付、右に再生アプリカラーの「聴く →」ボタン -->
+          <div class="px-2.5 sm:px-3.5 pb-2.5 sm:pb-3.5 pt-1 flex items-center justify-between gap-1.5">
+            <span class="font-mono text-[10px] sm:text-[11px] text-inkMuted truncate">
+              ${escapeHtml(formatShortDate(song.date))}
+            </span>
+            <a href="${escapeHtml(playUrl)}" target="_blank" rel="noopener noreferrer"
+              style="background-color: ${appInfo.color}"
+              class="ripple-btn inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg text-white text-[11px] sm:text-xs font-extrabold shadow-2xs hover:opacity-90 shrink-0">
+              <span>聴く →</span>
+            </a>
+          </div>
+        </article>
+      `;
     }
 
     function renderSongsGrid() {
@@ -1150,87 +1355,48 @@
       if (emptyEl) emptyEl.classList.add('hidden');
       const appInfo = APP_CONFIG[state.myApp] || APP_CONFIG.spotify;
 
-      grid.innerHTML = filtered.map((song, idx) => {
-        const cleanTitle = displayCleanText(song.title);
-        const cleanArtist = displayCleanText(song.artist);
-        const cleanMember = displayCleanText(song.member);
-        const cleanComment = displayCleanText(song.comment);
-        const playUrl = buildAppLink(song, state.myApp);
-        const isListened = state.listenedIds.has(String(song.id));
-        const artworkUrl = getResolvedArtwork(song);
+      // 「すべての回」選択時は水曜回ごとに見出しをつけてグループ表示
+      if (state.weekFilter === 'all') {
+        const groups = [];
+        const groupMap = new Map();
 
-        const coverHtml = artworkUrl
-          ? `<img src="${escapeHtml(artworkUrl)}" alt="${escapeHtml(cleanTitle)}" loading="lazy"
-               onerror="this.parentElement.innerHTML = getVinylPlaceholderHtml('${escapeHtml(cleanTitle)}')"
-               class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]">`
-          : getVinylPlaceholderHtml(cleanTitle);
+        filtered.forEach(song => {
+          const wedKey = getSeminarWednesdayIso(song.date);
+          if (!groupMap.has(wedKey)) {
+            const grp = { key: wedKey, label: formatWednesdayLabel(wedKey), songs: [] };
+            groupMap.set(wedKey, grp);
+            groups.push(grp);
+          }
+          groupMap.get(wedKey).songs.push(song);
+        });
 
-        return `
-          <article style="--stagger: ${Math.min(idx, 14)}"
-            class="card-enter group bg-surface border border-hairline rounded-2xl overflow-hidden flex flex-col justify-between shadow-2xs hover:border-ink/30 transition-colors">
-
-            <div>
-              <!-- 正方形ジャケットエリア -->
-              <div class="relative aspect-square w-full bg-surfaceSubtle overflow-hidden border-b border-hairline/70">
-                ${coverHtml}
-
-                <!-- 左上：投稿メンバーバッジ -->
-                <span class="absolute top-2 left-2 max-w-[64%] truncate px-2 py-0.5 rounded-md bg-ink/82 backdrop-blur-xs text-paper text-[10px] sm:text-[11px] font-extrabold shadow-2xs">
-                  ${escapeHtml(cleanMember)}
+        let globalIdx = 0;
+        grid.innerHTML = groups.map(grp => {
+          const cardsHtml = grp.songs
+            .map(song => renderSongCardHtml(song, globalIdx++, appInfo))
+            .join('');
+          return `
+            <div class="space-y-2.5 sm:space-y-3">
+              <div class="flex items-center gap-2.5">
+                <span class="font-mono text-xs sm:text-sm font-extrabold text-ink bg-surface border border-hairline px-2.5 py-1 rounded-lg shadow-2xs shrink-0">
+                  ${escapeHtml(grp.label)}
                 </span>
-
-                <!-- 右上：視聴済みチェック & 編集アイコン -->
-                <div class="absolute top-2 right-2 flex items-center gap-1">
-                  <button type="button" onclick="toggleListened(event, '${escapeHtml(String(song.id))}')" title="聴いたチェック"
-                    class="w-7 h-7 rounded-full flex items-center justify-center backdrop-blur-xs border shadow-2xs cursor-pointer ${
-                      isListened
-                        ? 'bg-forest border-forest text-white'
-                        : 'bg-surface/88 hover:bg-surface border-hairline text-inkMuted'
-                    }">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-                    </svg>
-                  </button>
-
-                  <button type="button" onclick="openEditModal('${escapeHtml(String(song.id))}')" title="編集・削除"
-                    class="w-7 h-7 rounded-full bg-surface/88 hover:bg-surface border border-hairline text-inkMuted hover:text-ink flex items-center justify-center backdrop-blur-xs shadow-2xs cursor-pointer">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" />
-                    </svg>
-                  </button>
-                </div>
+                <span class="font-mono text-[11px] font-bold text-inkMuted shrink-0">${grp.songs.length}曲</span>
+                <div class="h-px bg-hairline flex-1"></div>
               </div>
-
-              <!-- 曲タイトル・アーティスト・コメント -->
-              <div class="p-2.5 sm:p-3.5 space-y-1">
-                <h3 class="text-xs sm:text-sm font-extrabold text-ink leading-snug line-clamp-1" title="${escapeHtml(cleanTitle)}">
-                  ${escapeHtml(cleanTitle)}
-                </h3>
-                <p class="text-[11px] sm:text-xs font-medium text-inkMuted line-clamp-1" title="${escapeHtml(cleanArtist)}">
-                  ${escapeHtml(cleanArtist)}
-                </p>
-                ${cleanComment ? `
-                  <p class="pt-1 text-[11px] text-ink/80 leading-relaxed line-clamp-2">
-                    ${escapeHtml(cleanComment)}
-                  </p>
-                ` : ''}
+              <div class="grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-4">
+                ${cardsHtml}
               </div>
             </div>
-
-            <!-- 最下部：左に日付、右に再生アプリカラーの「聴く →」ボタン -->
-            <div class="px-2.5 sm:px-3.5 pb-2.5 sm:pb-3.5 pt-1 flex items-center justify-between gap-1.5">
-              <span class="font-mono text-[10px] sm:text-[11px] text-inkMuted truncate">
-                ${escapeHtml(formatShortDate(song.date))}
-              </span>
-              <a href="${escapeHtml(playUrl)}" target="_blank" rel="noopener noreferrer"
-                style="background-color: ${appInfo.color}"
-                class="ripple-btn inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg text-white text-[11px] sm:text-xs font-extrabold shadow-2xs hover:opacity-90 shrink-0">
-                <span>聴く →</span>
-              </a>
-            </div>
-          </article>
+          `;
+        }).join('');
+      } else {
+        grid.innerHTML = `
+          <div class="grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-4">
+            ${filtered.map((song, idx) => renderSongCardHtml(song, idx, appInfo)).join('')}
+          </div>
         `;
-      }).join('');
+      }
     }
 
     function getResolvedArtwork(song) {
@@ -1591,6 +1757,13 @@
 
     function openPlaylistModal() {
       const songs = getFilteredSongs();
+      const subtitleEl = document.getElementById('playlist-modal-subtitle');
+      if (subtitleEl) {
+        subtitleEl.textContent = state.weekFilter !== 'all'
+          ? `${formatWednesdayLabel(state.weekFilter)} の曲リストをまとめて再生できます`
+          : '表示中の曲リストをまとめて再生できます';
+      }
+
       const ytSongs = [];
       const seenIds = new Set();
 
@@ -1716,9 +1889,40 @@
       }
     }
 
+    function populateWeekSelect(selectedWedIso = '') {
+      const select = document.getElementById('single-week-select');
+      if (!select) return;
+
+      const todayStr = getTodayString();
+      const currentWed = getSeminarWednesdayIso(todayStr);
+      const curDate = parseLocalDate(currentWed);
+      const prevWed = formatDateIso(new Date(curDate.getFullYear(), curDate.getMonth(), curDate.getDate() - 7));
+      const nextWed = formatDateIso(new Date(curDate.getFullYear(), curDate.getMonth(), curDate.getDate() + 7));
+
+      const weekKeys = new Set([nextWed, currentWed, prevWed]);
+      if (selectedWedIso && selectedWedIso !== 'unknown') {
+        weekKeys.add(selectedWedIso);
+      }
+      getAvailableWeeks().forEach(w => {
+        if (w.key !== 'unknown') weekKeys.add(w.key);
+      });
+
+      const sortedKeys = Array.from(weekKeys).sort((a, b) => b.localeCompare(a));
+      select.innerHTML = sortedKeys.map(key => {
+        let suffix = '';
+        if (key === currentWed) suffix = '（今週）';
+        else if (key === prevWed) suffix = '（先週）';
+        else if (key === nextWed) suffix = '（来週）';
+        return `<option value="${escapeHtml(key)}">${escapeHtml(formatWednesdayLabel(key))}${suffix}</option>`;
+      }).join('');
+
+      select.value = (selectedWedIso && selectedWedIso !== 'unknown') ? selectedWedIso : currentWed;
+    }
+
     function getAddModalSnapshot() {
       return JSON.stringify({
         member: document.getElementById('single-member-select')?.value || '',
+        week: document.getElementById('single-week-select')?.value || '',
         url: document.getElementById('single-url-input')?.value || '',
         title: document.getElementById('single-title-input')?.value || '',
         artist: document.getElementById('single-artist-input')?.value || '',
@@ -1745,6 +1949,11 @@
         : (state.filterMode !== 'all' ? state.filterMode : state.members[0]);
       populateMemberSelect(defaultMember);
 
+      const defaultWeek = state.weekFilter !== 'all'
+        ? state.weekFilter
+        : getSeminarWednesdayIso(getTodayString());
+      populateWeekSelect(defaultWeek);
+
       document.getElementById('add-modal-title').textContent = 'おすすめ曲を追加';
       document.getElementById('single-submit-text').textContent = 'この曲を追加する';
       document.getElementById('add-mode-tabs').classList.remove('hidden');
@@ -1769,6 +1978,7 @@
       document.getElementById('autofetch-status').textContent = '';
 
       populateMemberSelect(displayCleanText(song.member));
+      populateWeekSelect(getSeminarWednesdayIso(song.date));
 
       document.getElementById('add-modal-title').textContent = '曲情報を編集';
       document.getElementById('single-submit-text').textContent = '変更を保存する';
@@ -1810,6 +2020,7 @@
       const editId = document.getElementById('edit-song-id').value.trim();
       const rowIndex = document.getElementById('edit-song-row-index').value.trim();
       const member = document.getElementById('single-member-select').value.trim() || state.members[0];
+      const selectedWeek = document.getElementById('single-week-select').value.trim();
       const url = document.getElementById('single-url-input').value.trim();
       const titleInput = document.getElementById('single-title-input');
       const artistInput = document.getElementById('single-artist-input');
@@ -1837,9 +2048,17 @@
       try {
         if (editId) {
           const idx = state.songs.findIndex(s => String(s.id) === editId);
+          let updatedDate = getTodayString();
           if (idx !== -1) {
+            const origSong = state.songs[idx];
+            const origWeek = getSeminarWednesdayIso(origSong.date);
+            updatedDate = (selectedWeek && selectedWeek !== origWeek)
+              ? selectedWeek
+              : (origSong.date || getTodayString());
+
             state.songs[idx] = {
-              ...state.songs[idx],
+              ...origSong,
+              date: updatedDate,
               member,
               title,
               artist,
@@ -1858,6 +2077,7 @@
               action: 'update',
               id: editId,
               rowIndex,
+              date: updatedDate,
               member: sanitizeForSheets(member),
               title: sanitizeForSheets(title),
               artist: sanitizeForSheets(artist),
@@ -1869,9 +2089,12 @@
         } else {
           const newId = 'song-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
           const today = getTodayString();
+          const currentWeek = getSeminarWednesdayIso(today);
+          const targetDate = (selectedWeek && selectedWeek !== currentWeek) ? selectedWeek : today;
+
           const newSong = {
             id: newId,
-            date: today,
+            date: targetDate,
             member,
             title,
             artist,
@@ -1890,7 +2113,7 @@
             await postToGas({
               action: 'create',
               id: newId,
-              date: today,
+              date: targetDate,
               member: sanitizeForSheets(member),
               title: sanitizeForSheets(title),
               artist: sanitizeForSheets(artist),
