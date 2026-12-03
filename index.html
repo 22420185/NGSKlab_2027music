@@ -232,25 +232,25 @@
     @keyframes toastDrop {
       0% {
         opacity: 0;
-        transform: translate(-50%, -28px) scale(0.96);
+        transform: translateY(-24px) scale(0.96);
       }
       70% {
         opacity: 1;
-        transform: translate(-50%, 3px) scale(1.01);
+        transform: translateY(3px) scale(1.01);
       }
       100% {
         opacity: 1;
-        transform: translate(-50%, 0) scale(1);
+        transform: translateY(0) scale(1);
       }
     }
     @keyframes toastRetract {
       from {
         opacity: 1;
-        transform: translate(-50%, 0) scale(1);
+        transform: translateY(0) scale(1);
       }
       to {
         opacity: 0;
-        transform: translate(-50%, -24px) scale(0.96);
+        transform: translateY(-20px) scale(0.96);
       }
     }
     .toast-enter {
@@ -738,7 +738,7 @@
   </div>
 
   <!-- トースト通知コンテナ -->
-  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[80] pointer-events-none"></div>
+  <div id="toast-container" class="fixed top-4 inset-x-0 px-4 flex justify-center z-[80] pointer-events-none"></div>
 
   <!-- ==================== 7. アプリケーションロジック ==================== -->
   <script>
@@ -780,6 +780,9 @@
       rouletteSong: null,
       rouletteSpinning: false
     };
+
+    // GASへの書き込み反映タイムラグ中にローカル追加曲が消えないよう一時保持するマップ
+    const pendingCreatedSongs = new Map();
 
     let addModalInitialSnapshot = '';
 
@@ -1057,7 +1060,7 @@
           : (Array.isArray(data.songs) ? data.songs : (Array.isArray(data.data) ? data.data : null));
 
         if (rawList) {
-          state.songs = rawList.map((item, idx) => ({
+          const remoteSongs = rawList.map((item, idx) => ({
             id: String(item.id || `row-${item.rowIndex || idx + 2}`),
             rowIndex: item.rowIndex || (idx + 2),
             date: item.date || '',
@@ -1068,6 +1071,20 @@
             comment: displayCleanText(item.comment || ''),
             artwork: item.artwork || ''
           }));
+
+          // 直前に追加した曲がGAS側にまだ反映されていない場合は消えずに維持する
+          const now = Date.now();
+          const remoteIds = new Set(remoteSongs.map(s => String(s.id)));
+          const stillPending = [];
+          for (const [id, entry] of pendingCreatedSongs.entries()) {
+            if (remoteIds.has(id) || now - entry.createdAt > 30000) {
+              pendingCreatedSongs.delete(id);
+            } else {
+              stillPending.push(entry.song);
+            }
+          }
+
+          state.songs = [...stillPending, ...remoteSongs];
           saveSongsToLocal();
         }
 
@@ -1098,28 +1115,15 @@
     async function postToGas(payload) {
       if (!state.gasUrl) return null;
       const bodyStr = JSON.stringify(payload);
-      try {
-        const res = await fetch(state.gasUrl, {
-          method: 'POST',
-          mode: 'cors',
-          cache: 'no-store',
-          redirect: 'follow',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: bodyStr
-        });
-        return await res.json().catch(() => ({ ok: true }));
-      } catch (err) {
-        // iOS SafariやSNSアプリ内ブラウザではGASの302リダイレクト時にCORSエラー(Load failed)が起きるためno-corsで再送
-        console.warn('Standard POST failed, retrying with no-cors:', err);
-        await fetch(state.gasUrl, {
-          method: 'POST',
-          mode: 'no-cors',
-          cache: 'no-store',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: bodyStr
-        });
-        return { ok: true, fallback: true };
-      }
+      // GASの302リダイレクトによるCORSブロックと二重送信を防ぐため単純リクエストで送信
+      await fetch(state.gasUrl, {
+        method: 'POST',
+        mode: 'no-cors',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: bodyStr
+      });
+      return { ok: true };
     }
 
     // ==========================================
@@ -2001,6 +2005,7 @@
             comment,
             artwork
           };
+          pendingCreatedSongs.set(newId, { song: newSong, createdAt: Date.now() });
           state.songs.unshift(newSong);
           state.rouletteSong = newSong;
           saveSongsToLocal();
@@ -2018,7 +2023,10 @@
               comment: sanitizeForSheets(comment),
               artwork
             });
-            await syncSongsFromGas(false);
+            // GASのシート書き込み完了を待ってからバックグラウンドでrowIndex等を同期
+            setTimeout(() => {
+              syncSongsFromGas(false);
+            }, 1800);
           }
 
           closeModal('add-modal');
@@ -2282,7 +2290,7 @@
         : `<span class="w-2 h-2 rounded-full bg-vermilion shrink-0"></span>`;
 
       container.innerHTML = `
-        <div id="active-toast-pill" class="toast-enter bg-ink text-paper px-4 py-2.5 rounded-full shadow-xl border border-white/10 flex items-center gap-2 text-xs sm:text-sm font-bold max-w-[92vw]">
+        <div id="active-toast-pill" class="toast-enter bg-ink text-paper px-4 py-2.5 rounded-full shadow-xl border border-white/10 flex items-center justify-center gap-2 text-xs sm:text-sm font-bold max-w-full">
           ${iconHtml}
           <span class="truncate">${escapeHtml(message)}</span>
         </div>
