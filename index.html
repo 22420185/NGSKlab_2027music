@@ -259,6 +259,13 @@
     .toast-exit {
       animation: toastRetract 0.24s cubic-bezier(0.4, 0, 1, 1) forwards;
     }
+
+    /* スマホ入力時の自動ズームによる画面サイズ変動を防止 */
+    @media (max-width: 639px) {
+      input, textarea, select {
+        font-size: 16px !important;
+      }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-vermilion/15 selection:text-ink">
@@ -436,13 +443,10 @@
     </section>
   </main>
 
-  <!-- ==================== 3. モーダル：曲を追加・編集（背景タップでは閉じない） ==================== -->
-  <div id="add-modal" class="hidden modal-backdrop fixed inset-0 z-50 bg-ink/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="modal-panel bg-surface rounded-t-3xl sm:rounded-2xl border border-hairline max-w-xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
-      <div class="sm:hidden pt-2.5 pb-1 flex justify-center">
-        <span class="w-10 h-1 rounded-full bg-hairline"></span>
-      </div>
-      <div class="px-6 py-4 border-b border-hairline flex items-center justify-between">
+  <!-- ==================== 3. モーダル：曲を追加・編集（背景タップでは閉じない・サイズ固定） ==================== -->
+  <div id="add-modal" class="hidden modal-backdrop fixed inset-0 z-50 bg-ink/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+    <div class="modal-panel bg-surface rounded-2xl border border-hairline max-w-xl w-full h-[540px] max-h-[88dvh] sm:h-auto sm:max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-5 sm:px-6 py-4 border-b border-hairline flex items-center justify-between shrink-0">
         <div>
           <h3 id="add-modal-title" class="text-base sm:text-lg font-extrabold tracking-tight text-ink">おすすめ曲を追加</h3>
           <p class="text-xs text-inkMuted">URLを貼ると曲名・アーティストを自動取得します（手入力も可）</p>
@@ -454,36 +458,24 @@
         </button>
       </div>
 
-      <!-- モード切り替えタブ -->
-      <div id="add-mode-tabs" class="px-6 pt-3 border-b border-hairline flex gap-5 bg-paper/50">
-        <button id="tab-btn-single" onclick="switchAddTab('single')"
-          class="pb-2.5 text-xs sm:text-sm font-extrabold border-b-2 border-vermilion text-ink cursor-pointer">
-          1曲ずつ追加
-        </button>
-        <button id="tab-btn-slack" onclick="switchAddTab('slack')"
-          class="pb-2.5 text-xs sm:text-sm font-bold border-b-2 border-transparent text-inkMuted hover:text-ink cursor-pointer">
-          Slackから一括取込
-        </button>
-      </div>
-
-      <div class="p-6 overflow-y-auto space-y-4">
+      <div class="p-5 sm:p-6 overflow-y-auto flex-1 space-y-4">
         <input type="hidden" id="edit-song-id" value="">
         <input type="hidden" id="edit-song-row-index" value="">
         <input type="hidden" id="single-artwork-input" value="">
 
-        <!-- フォームA：1曲追加・編集 -->
+        <!-- フォーム：1曲追加・編集 -->
         <div id="panel-single" class="space-y-4">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label for="single-member-select" class="block text-xs font-extrabold text-ink mb-1.5">投稿メンバー</label>
               <select id="single-member-select"
-                class="w-full rounded-lg border border-hairline bg-paper px-3.5 py-2.5 text-sm font-bold text-ink focus:outline-none focus:border-ink">
+                class="w-full rounded-lg border border-hairline bg-paper px-3.5 py-2.5 text-base sm:text-sm font-bold text-ink focus:outline-none focus:border-ink">
               </select>
             </div>
             <div>
               <label for="single-week-select" class="block text-xs font-extrabold text-ink mb-1.5">対象ゼミ回</label>
               <select id="single-week-select"
-                class="w-full rounded-lg border border-hairline bg-paper px-3.5 py-2.5 text-sm font-bold text-ink focus:outline-none focus:border-ink">
+                class="w-full rounded-lg border border-hairline bg-paper px-3.5 py-2.5 text-base sm:text-sm font-bold text-ink focus:outline-none focus:border-ink">
               </select>
             </div>
           </div>
@@ -495,9 +487,9 @@
             </div>
             <div class="flex gap-2">
               <input id="single-url-input" type="url" placeholder="https://open.spotify.com/track/... または YouTube URL"
-                class="flex-1 rounded-lg border border-hairline bg-paper px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:border-ink">
+                class="flex-1 min-w-0 rounded-lg border border-hairline bg-paper px-3.5 py-2.5 text-base sm:text-sm text-ink focus:outline-none focus:border-ink">
               <button type="button" onclick="autoFillFromUrlInput()"
-                class="px-3.5 py-2 rounded-lg bg-surfaceSubtle hover:bg-hairline text-xs font-extrabold text-ink whitespace-nowrap cursor-pointer">
+                class="px-3.5 py-2 rounded-lg bg-surfaceSubtle hover:bg-hairline text-xs font-extrabold text-ink whitespace-nowrap cursor-pointer shrink-0">
                 ✨ 自動取得
               </button>
             </div>
@@ -509,21 +501,21 @@
                 曲名 <span class="text-vermilion">*</span>
               </label>
               <input id="single-title-input" type="text" placeholder="例：怪獣の花唄"
-                class="w-full rounded-lg border border-hairline bg-paper px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:border-ink">
+                class="w-full rounded-lg border border-hairline bg-paper px-3.5 py-2.5 text-base sm:text-sm text-ink focus:outline-none focus:border-ink">
             </div>
             <div>
               <label for="single-artist-input" class="block text-xs font-extrabold text-ink mb-1.5">
                 アーティスト名 <span class="text-vermilion">*</span>
               </label>
               <input id="single-artist-input" type="text" placeholder="例：Vaundy / =LOVE"
-                class="w-full rounded-lg border border-hairline bg-paper px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:border-ink">
+                class="w-full rounded-lg border border-hairline bg-paper px-3.5 py-2.5 text-base sm:text-sm text-ink focus:outline-none focus:border-ink">
             </div>
           </div>
 
           <div>
             <label for="single-comment-input" class="block text-xs font-extrabold text-ink mb-1.5">おすすめコメント（任意）</label>
             <textarea id="single-comment-input" rows="2" placeholder="サビの転調が最高なのでぜひ！"
-              class="w-full rounded-lg border border-hairline bg-paper px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:border-ink"></textarea>
+              class="w-full rounded-lg border border-hairline bg-paper px-3.5 py-2.5 text-base sm:text-sm text-ink resize-none focus:outline-none focus:border-ink"></textarea>
           </div>
 
           <div class="pt-2 flex items-center justify-between gap-2">
@@ -539,36 +531,6 @@
               <button id="single-submit-btn" type="button" onclick="submitSingleSong()"
                 class="ripple-btn px-5 py-2.5 rounded-lg bg-vermilion hover:bg-vermilionHover text-white text-xs sm:text-sm font-extrabold shadow-sm cursor-pointer">
                 <span id="single-submit-text">この曲を追加する</span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- フォームB：Slackから一括コピペ取込 -->
-        <div id="panel-slack" class="hidden space-y-4">
-          <div class="bg-paper border border-hairline rounded-xl p-3.5 text-xs text-inkMuted leading-relaxed">
-            Slackのチャンネル投稿をそのままコピーして貼り付けると、URLと投稿者・コメントを自動抽出して曲情報を取得します。
-          </div>
-
-          <div>
-            <label for="slack-raw-textarea" class="block text-xs font-extrabold text-ink mb-1.5">Slackのコピー文面</label>
-            <textarea id="slack-raw-textarea" rows="5" placeholder="メンバー1 12:30&#10;今週のおすすめです！&#10;https://open.spotify.com/track/..."
-              class="w-full rounded-lg border border-hairline bg-paper px-3.5 py-2.5 text-xs sm:text-sm text-ink focus:outline-none focus:border-ink"></textarea>
-          </div>
-
-          <div class="flex justify-end">
-            <button type="button" onclick="parseSlackTextPreview()"
-              class="px-4 py-2 rounded-lg bg-ink hover:bg-ink/88 text-paper text-xs font-bold cursor-pointer">
-              解析してプレビュー
-            </button>
-          </div>
-
-          <div id="slack-preview-area" class="hidden space-y-3 pt-2 border-t border-hairline">
-            <div id="slack-preview-list" class="space-y-2 max-h-48 overflow-y-auto"></div>
-            <div class="flex justify-end">
-              <button id="slack-import-btn" type="button" onclick="confirmSlackImport()"
-                class="ripple-btn px-5 py-2.5 rounded-lg bg-vermilion hover:bg-vermilionHover text-white text-xs sm:text-sm font-extrabold cursor-pointer">
-                解析した曲を一括登録する
               </button>
             </div>
           </div>
@@ -742,6 +704,28 @@
     </div>
   </div>
 
+  <!-- ==================== 6-2. カスタム確認ダイアログ（曲削除確認用） ==================== -->
+  <div id="confirm-delete-modal" class="hidden fixed inset-0 z-[70] bg-ink/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-surface rounded-2xl border border-hairline max-w-sm w-full p-5 shadow-2xl space-y-4">
+      <div class="space-y-1.5">
+        <h4 class="text-base font-extrabold text-ink">この曲を削除しますか？</h4>
+        <p id="confirm-delete-message" class="text-xs sm:text-sm text-inkMuted leading-relaxed">
+          削除した曲は元に戻せません。よろしいですか？
+        </p>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button type="button" onclick="cancelDeleteSongModal()"
+          class="px-4 py-2 rounded-lg border border-hairline bg-surface hover:bg-surfaceSubtle text-xs sm:text-sm font-bold text-ink cursor-pointer">
+          キャンセル
+        </button>
+        <button type="button" onclick="executeDeleteSong()"
+          class="px-4 py-2 rounded-lg bg-vermilion hover:bg-vermilionHover text-white text-xs sm:text-sm font-bold cursor-pointer">
+          削除する
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- トースト通知コンテナ -->
   <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[80] pointer-events-none"></div>
 
@@ -782,7 +766,6 @@
       filterMode: 'all',
       weekFilter: 'all',
       searchQuery: '',
-      parsedSlackItems: [],
       rouletteSong: null,
       rouletteSpinning: false
     };
@@ -1242,6 +1225,7 @@
           btnEl.classList.add('animate-check-pop');
           spawnBurstParticles(btnEl);
         }
+        showToast('視聴済みとして下に移動しました');
       } else {
         state.listenedIds.delete(key);
       }
@@ -1516,6 +1500,17 @@
       `;
     }
 
+    function compareSongsByListenedAndDate(a, b) {
+      const aListened = state.listenedIds.has(String(a.id)) ? 1 : 0;
+      const bListened = state.listenedIds.has(String(b.id)) ? 1 : 0;
+      if (aListened !== bListened) return aListened - bListened;
+
+      const da = String(a.date || '');
+      const db = String(b.date || '');
+      if (da !== db) return db.localeCompare(da);
+      return String(b.id || '').localeCompare(String(a.id || ''));
+    }
+
     function renderSongsGrid() {
       const gridContainer = document.getElementById('songs-grid');
       const emptyState = document.getElementById('empty-state');
@@ -1543,7 +1538,7 @@
 
       if (emptyState) emptyState.classList.add('hidden');
 
-      // 「すべての回」表示時は水曜回ごとに見出しをつけてグループ表示
+      // 「すべての回」表示時は水曜回ごとに見出しをつけてグループ表示（視聴済みは各回の最下部へ）
       if (state.weekFilter === 'all') {
         const groups = new Map();
         for (const song of filtered) {
@@ -1560,12 +1555,7 @@
 
         let cardCounter = 0;
         gridContainer.innerHTML = sortedKeys.map((wKey) => {
-          const items = groups.get(wKey).slice().sort((a, b) => {
-            const da = String(a.date || '');
-            const db = String(b.date || '');
-            if (da !== db) return db.localeCompare(da);
-            return String(b.id || '').localeCompare(String(a.id || ''));
-          });
+          const items = groups.get(wKey).slice().sort(compareSongsByListenedAndDate);
           const cardsHtml = items.map(s => buildSongCardHtml(s, cardCounter++)).join('');
           return `
             <div class="space-y-3">
@@ -1584,9 +1574,10 @@
           `;
         }).join('');
       } else {
+        const sortedItems = filtered.slice().sort(compareSongsByListenedAndDate);
         gridContainer.innerHTML = `
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
-            ${filtered.map((s, idx) => buildSongCardHtml(s, idx)).join('')}
+            ${sortedItems.map((s, idx) => buildSongCardHtml(s, idx)).join('')}
           </div>
         `;
       }
@@ -1616,26 +1607,13 @@
     }
 
     // ==========================================
-    // 6. モーダルタブ切替 & URLからの曲情報自動取得
+    // 6. URLからの曲情報自動取得
     // ==========================================
-    function switchAddTab(tab) {
-      const singleBtn = document.getElementById('tab-btn-single');
-      const slackBtn = document.getElementById('tab-btn-slack');
-      const singlePanel = document.getElementById('panel-single');
-      const slackPanel = document.getElementById('panel-slack');
-      if (!singleBtn || !slackBtn || !singlePanel || !slackPanel) return;
-
-      if (tab === 'single') {
-        singleBtn.className = 'pb-2.5 text-xs sm:text-sm font-extrabold border-b-2 border-vermilion text-ink cursor-pointer';
-        slackBtn.className = 'pb-2.5 text-xs sm:text-sm font-bold border-b-2 border-transparent text-inkMuted hover:text-ink cursor-pointer';
-        singlePanel.classList.remove('hidden');
-        slackPanel.classList.add('hidden');
-      } else {
-        slackBtn.className = 'pb-2.5 text-xs sm:text-sm font-extrabold border-b-2 border-vermilion text-ink cursor-pointer';
-        singleBtn.className = 'pb-2.5 text-xs sm:text-sm font-bold border-b-2 border-transparent text-inkMuted hover:text-ink cursor-pointer';
-        slackPanel.classList.remove('hidden');
-        singlePanel.classList.add('hidden');
-      }
+    function extractYoutubeVideoId(url) {
+      const str = String(url || '').trim();
+      if (!str) return null;
+      const match = str.match(/(?:youtube\.com\/watch\?(?:.*&)?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/|music\.youtube\.com\/watch\?(?:.*&)?v=)([a-zA-Z0-9_-]{11})/);
+      return (match && match[1]) ? match[1] : null;
     }
 
     async function fetchMetadataFromUrl(rawUrl) {
@@ -1744,74 +1722,7 @@
     }
 
     // ==========================================
-    // 7. プレイリスト出力（TuneMyMusic 一括転送・テキスト出力）
-    // ==========================================
-    function extractYoutubeVideoId(url) {
-      const raw = String(url || '').trim();
-      if (!raw) return null;
-      try {
-        const u = new URL(raw);
-        const host = u.hostname.replace(/^www\./, '').toLowerCase();
-        if (host === 'youtu.be') {
-          const id = u.pathname.split('/').filter(Boolean)[0];
-          return id && /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null;
-        }
-        if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'music.youtube.com') {
-          const v = u.searchParams.get('v');
-          if (v && /^[a-zA-Z0-9_-]{11}$/.test(v)) return v;
-          const pathMatch = u.pathname.match(/^\/(?:shorts|embed|live|v)\/([a-zA-Z0-9_-]{11})/);
-          if (pathMatch) return pathMatch[1];
-        }
-      } catch (e) {
-        const fallback = raw.match(/(?:[?&]v=|youtu\.be\/|\/(?:shorts|embed|live)\/)([a-zA-Z0-9_-]{11})/);
-        return fallback ? fallback[1] : null;
-      }
-      return null;
-    }
-
-    function openPlaylistModal() {
-      const songs = getFilteredSongs();
-      const subtitleEl = document.getElementById('playlist-modal-subtitle');
-      const totalCountEl = document.getElementById('playlist-total-count');
-      const textArea = document.getElementById('playlist-export-text');
-
-      if (subtitleEl) {
-        subtitleEl.textContent = state.weekFilter !== 'all'
-          ? `${formatWednesdayLabel(state.weekFilter)} の曲リストを自分のアプリに一括作成`
-          : '表示中の曲リストを自分のアプリに一括作成';
-      }
-      if (totalCountEl) {
-        totalCountEl.textContent = `全${songs.length}曲`;
-      }
-      if (textArea) {
-        textArea.value = songs.length > 0
-          ? songs.map(s => `${displayCleanText(s.title)} - ${displayCleanText(s.artist)}`).join('\n')
-          : '表示中の曲がありません';
-      }
-
-      document.getElementById('playlist-modal').classList.remove('hidden');
-    }
-
-    function copyPlaylistText() {
-      const textArea = document.getElementById('playlist-export-text');
-      if (!textArea) return;
-      textArea.select();
-      document.execCommand('copy');
-      showToast('プレイリスト用テキストをコピーしました');
-    }
-
-    function copyAndOpenTuneMyMusic() {
-      const textArea = document.getElementById('playlist-export-text');
-      if (textArea) {
-        textArea.select();
-        document.execCommand('copy');
-      }
-      showToast('曲リストをコピーしました！サイトで「テキスト入力」を選んで貼り付けてください');
-      window.open('https://www.tunemymusic.com/jp/transfer', '_blank', 'noopener,noreferrer');
-    }
-
-    // ==========================================
-    // 8. 曲の追加・編集・削除・Slack一括取込モーダル
+    // 8. 曲の追加・編集・削除モーダル
     // ==========================================
     function populateMemberSelect(selectedValue = '') {
       const select = document.getElementById('single-member-select');
@@ -1865,8 +1776,7 @@
         url: document.getElementById('single-url-input')?.value || '',
         title: document.getElementById('single-title-input')?.value || '',
         artist: document.getElementById('single-artist-input')?.value || '',
-        comment: document.getElementById('single-comment-input')?.value || '',
-        slack: document.getElementById('slack-raw-textarea')?.value || ''
+        comment: document.getElementById('single-comment-input')?.value || ''
       });
     }
 
@@ -1878,8 +1788,6 @@
       document.getElementById('single-title-input').value = '';
       document.getElementById('single-artist-input').value = '';
       document.getElementById('single-comment-input').value = '';
-      document.getElementById('slack-raw-textarea').value = '';
-      document.getElementById('slack-preview-area').classList.add('hidden');
       document.getElementById('autofetch-status').textContent = '';
 
       const savedLastMember = localStorage.getItem(STORAGE_KEYS.LAST_MEMBER);
@@ -1895,10 +1803,8 @@
 
       document.getElementById('add-modal-title').textContent = 'おすすめ曲を追加';
       document.getElementById('single-submit-text').textContent = 'この曲を追加する';
-      document.getElementById('add-mode-tabs').classList.remove('hidden');
       document.getElementById('delete-song-btn').classList.add('hidden');
 
-      switchAddTab('single');
       addModalInitialSnapshot = getAddModalSnapshot();
       document.getElementById('add-modal').classList.remove('hidden');
     }
@@ -1921,10 +1827,8 @@
 
       document.getElementById('add-modal-title').textContent = '曲情報を編集';
       document.getElementById('single-submit-text').textContent = '変更を保存する';
-      document.getElementById('add-mode-tabs').classList.add('hidden');
       document.getElementById('delete-song-btn').classList.remove('hidden');
 
-      switchAddTab('single');
       addModalInitialSnapshot = getAddModalSnapshot();
       document.getElementById('add-modal').classList.remove('hidden');
     }
@@ -2068,13 +1972,31 @@
       }
     }
 
-    async function deleteCurrentSong() {
+    function deleteCurrentSong() {
+      const editId = document.getElementById('edit-song-id').value.trim();
+      if (!editId) return;
+
+      const song = state.songs.find(s => String(s.id) === editId);
+      const titleText = song ? displayCleanText(song.title) : 'この曲';
+      const msgEl = document.getElementById('confirm-delete-message');
+      if (msgEl) {
+        msgEl.textContent = `『${titleText}』を削除します。削除すると元に戻せませんがよろしいですか？`;
+      }
+      document.getElementById('confirm-delete-modal').classList.remove('hidden');
+    }
+
+    function cancelDeleteSongModal() {
+      document.getElementById('confirm-delete-modal').classList.add('hidden');
+    }
+
+    async function executeDeleteSong() {
       const editId = document.getElementById('edit-song-id').value.trim();
       const rowIndex = document.getElementById('edit-song-row-index').value.trim();
+      document.getElementById('confirm-delete-modal').classList.add('hidden');
       if (!editId) return;
 
       const btn = document.getElementById('delete-song-btn');
-      btn.disabled = true;
+      if (btn) btn.disabled = true;
 
       try {
         state.songs = state.songs.filter(s => String(s.id) !== editId);
@@ -2094,156 +2016,60 @@
         console.error(e);
         showToast('削除の同期に失敗しました');
       } finally {
-        btn.disabled = false;
+        if (btn) btn.disabled = false;
       }
     }
 
     // ==========================================
-    // 9. Slack一括コピペ解析＆一括登録
+    // 9. プレイリスト出力（TuneMyMusic一括作成）
     // ==========================================
-    async function parseSlackTextPreview() {
-      const raw = document.getElementById('slack-raw-textarea').value.trim();
-      const previewArea = document.getElementById('slack-preview-area');
-      const previewList = document.getElementById('slack-preview-list');
-
-      if (!raw) {
-        triggerShake(document.getElementById('slack-raw-textarea'));
-        showToast('Slackのテキストを貼り付けてください');
+    function openPlaylistModal() {
+      const songs = getFilteredSongs();
+      if (songs.length === 0) {
+        showToast('出力できる曲がまだありません');
         return;
       }
 
-      const urlRegex = /https?:\/\/[^\s<>|"')]+/g;
-      const lines = raw.split(/\r?\n/);
-      const extracted = [];
-      let currentMember = localStorage.getItem(STORAGE_KEYS.LAST_MEMBER) || state.members[0];
-      let commentBuffer = [];
+      const lines = songs.map(s => `${displayCleanText(s.title)} - ${displayCleanText(s.artist)}`);
+      const textarea = document.getElementById('playlist-export-text');
+      const countEl = document.getElementById('playlist-total-count');
+      const subtitleEl = document.getElementById('playlist-modal-subtitle');
 
-      for (const rawLine of lines) {
-        const line = rawLine.trim();
-        if (!line) continue;
-
-        const headerMatch = line.match(/^(.+?)\s+(?:\d{1,2}:\d{2}|(?:午前|午後)\d{1,2}:\d{2}|yesterday|today|昨日|今日)/i);
-        if (headerMatch && !line.startsWith('http')) {
-          const candidateName = headerMatch[1].trim();
-          const matchedMember = state.members.find(m => candidateName.includes(m) || m.includes(candidateName));
-          if (matchedMember) {
-            currentMember = matchedMember;
-            commentBuffer = [];
-            continue;
-          }
-        }
-
-        const urls = line.match(urlRegex);
-        if (urls && urls.length > 0) {
-          const textWithoutUrl = line.replace(urlRegex, '').replace(/[<>]/g, '').trim();
-          if (textWithoutUrl) commentBuffer.push(textWithoutUrl);
-
-          for (const u of urls) {
-            extracted.push({
-              member: currentMember,
-              url: u,
-              title: '',
-              artist: '',
-              artwork: '',
-              comment: commentBuffer.join(' ')
-            });
-          }
-          commentBuffer = [];
-        } else {
-          const exactMember = state.members.find(m => m === line);
-          if (exactMember) {
-            currentMember = exactMember;
-            commentBuffer = [];
-          } else {
-            commentBuffer.push(line);
-          }
-        }
+      if (textarea) textarea.value = lines.join('\n');
+      if (countEl) countEl.textContent = `全${songs.length}曲`;
+      if (subtitleEl) {
+        const label = state.weekFilter !== 'all' ? formatWednesdayLabel(state.weekFilter) : '表示中';
+        subtitleEl.textContent = `${label}の${songs.length}曲を自分のアプリにまとめて作成できます`;
       }
 
-      if (extracted.length === 0) {
-        showToast('テキスト内に音楽URLが見つかりませんでした');
-        return;
-      }
-
-      previewArea.classList.remove('hidden');
-      previewList.innerHTML = `<p class="text-xs font-bold text-inkMuted py-2">曲情報を取得中（${extracted.length}件）...</p>`;
-
-      for (const item of extracted) {
-        const meta = await fetchMetadataFromUrl(item.url);
-        item.title = (meta && meta.title) ? meta.title : 'タイトル未取得（後で編集可）';
-        item.artist = (meta && meta.artist) ? meta.artist : 'アーティスト不明';
-        item.artwork = (meta && meta.artwork) ? meta.artwork : '';
-      }
-
-      state.parsedSlackItems = extracted;
-      previewList.innerHTML = extracted.map((item, idx) => `
-        <div class="bg-paper border border-hairline rounded-lg p-2.5 flex items-center justify-between gap-2">
-          <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-1.5">
-              <span class="font-mono text-[10px] font-bold text-inkMuted">#${idx + 1}</span>
-              <span class="text-[11px] font-extrabold text-vermilion">${escapeHtml(item.member)}</span>
-            </div>
-            <p class="text-xs font-extrabold text-ink truncate">${escapeHtml(item.title)}</p>
-            <p class="text-[11px] text-inkMuted truncate">${escapeHtml(item.artist)}</p>
-          </div>
-        </div>
-      `).join('');
+      document.getElementById('playlist-modal').classList.remove('hidden');
     }
 
-    async function confirmSlackImport() {
-      if (!state.parsedSlackItems || state.parsedSlackItems.length === 0) {
-        showToast('先に「解析してプレビュー」を押してください');
-        return;
+    function copyPlaylistText() {
+      const textarea = document.getElementById('playlist-export-text');
+      if (!textarea || !textarea.value.trim()) {
+        showToast('コピーする曲リストがありません');
+        return false;
       }
-
-      const btn = document.getElementById('slack-import-btn');
-      btn.disabled = true;
-
+      textarea.focus();
+      textarea.select();
+      textarea.setSelectionRange(0, textarea.value.length);
       try {
-        const today = getTodayString();
-        const count = state.parsedSlackItems.length;
-
-        for (const item of [...state.parsedSlackItems].reverse()) {
-          const newId = 'song-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
-          const newSong = {
-            id: newId,
-            date: today,
-            member: item.member,
-            title: item.title,
-            artist: item.artist,
-            url: item.url,
-            comment: item.comment,
-            artwork: item.artwork
-          };
-          state.songs.unshift(newSong);
-
-          if (state.gasUrl) {
-            await postToGas({
-              action: 'create',
-              id: newId,
-              date: today,
-              member: sanitizeForSheets(item.member),
-              title: sanitizeForSheets(item.title),
-              artist: sanitizeForSheets(item.artist),
-              url: item.url,
-              comment: sanitizeForSheets(item.comment),
-              artwork: item.artwork
-            });
-          }
-        }
-
-        saveSongsToLocal();
-        renderAll();
-        state.parsedSlackItems = [];
-        closeModal('add-modal');
-        showToast(`♪ ${count}曲をみんなに共有しました`, 'music');
-        if (state.gasUrl) syncSongsFromGas(false);
+        document.execCommand('copy');
+        showToast('曲リストをコピーしました');
+        return true;
       } catch (e) {
-        console.error(e);
-        showToast('一括登録中にエラーが発生しました');
-      } finally {
-        btn.disabled = false;
+        showToast('コピーに失敗しました');
+        return false;
       }
+    }
+
+    function copyAndOpenTuneMyMusic() {
+      const copied = copyPlaylistText();
+      if (copied) {
+        showToast('コピーしました！サイト内で「テキスト入力」を選んで貼り付けてください');
+      }
+      window.open('https://www.tunemymusic.com/jp/transfer', '_blank', 'noopener,noreferrer');
     }
 
     // ==========================================
@@ -2353,7 +2179,9 @@
 
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
-          if (!document.getElementById('confirm-discard-modal').classList.contains('hidden')) {
+          if (!document.getElementById('confirm-delete-modal').classList.contains('hidden')) {
+            cancelDeleteSongModal();
+          } else if (!document.getElementById('confirm-discard-modal').classList.contains('hidden')) {
             cancelDiscardAddModal();
           } else if (!document.getElementById('add-modal').classList.contains('hidden')) {
             requestCloseAddModal();
