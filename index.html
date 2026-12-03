@@ -905,6 +905,813 @@
     }
 
     // ==========================================
+    // 2. 週計算（火曜〜翌月曜をその週の「M/D(水)回」としてグループ化）
+    // ==========================================
+    function parseLocalDate(dateStr) {
+      if (!dateStr) return null;
+      if (dateStr instanceof Date && !isNaN(dateStr.getTime())) {
+        return new Date(dateStr.getFullYear(), dateStr.getMonth(), dateStr.getDate());
+      }
+      const str = String(dateStr).trim();
+      const match = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+      if (match) {
+        const y = Number(match[1]);
+        const m = Number(match[2]);
+        const d = Number(match[3]);
+        const dt = new Date(y, m - 1, d);
+        return isNaN(dt.getTime()) ? null : dt;
+      }
+      const fallback = new Date(str);
+      if (!isNaN(fallback.getTime())) {
+        return new Date(fallback.getFullYear(), fallback.getMonth(), fallback.getDate());
+      }
+      return null;
+    }
+
+    function formatDateIso(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getSeminarWednesdayIso(dateStr) {
+      const dt = parseLocalDate(dateStr);
+      if (!dt) return 'unknown';
+      // 火曜(0)〜翌月曜(6)を同一サイクルとして水曜(1)に揃える
+      const dayFromTue = (dt.getDay() + 5) % 7;
+      const diffToWed = 1 - dayFromTue;
+      const wed = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + diffToWed);
+      return formatDateIso(wed);
+    }
+
+    function formatWednesdayLabel(wedIso) {
+      if (!wedIso || wedIso === 'unknown') return '日付未設定';
+      const dt = parseLocalDate(wedIso);
+      if (!dt) return wedIso;
+      return `${dt.getMonth() + 1}/${dt.getDate()}(水)`;
+    }
+
+    function formatShortDate(dateStr) {
+      const dt = parseLocalDate(dateStr);
+      if (!dt) return '';
+      return `${dt.getMonth() + 1}/${dt.getDate()}`;
+    }
+
+    function getAvailableWeeks() {
+      const map = new Map();
+      for (const song of state.songs) {
+        const key = getSeminarWednesdayIso(song.date);
+        map.set(key, (map.get(key) || 0) + 1);
+      }
+      return Array.from(map.entries())
+        .map(([key, count]) => ({
+          key,
+          label: formatWednesdayLabel(key),
+          count
+        }))
+        .sort((a, b) => {
+          if (a.key === 'unknown') return 1;
+          if (b.key === 'unknown') return -1;
+          return b.key.localeCompare(a.key);
+        });
+    }
+
+    // ==========================================
+    // 3. Google Apps Script (GAS) 通信・同期
+    // ==========================================
+    function setSyncStatus(mode, text) {
+      const dot = document.getElementById('sync-status-dot');
+      const label = document.getElementById('sync-status-text');
+      if (label) label.textContent = text;
+      if (!dot) return;
+
+      dot.className = 'w-2 h-2 rounded-full';
+      if (mode === 'syncing') {
+        dot.classList.add('bg-vermilion', 'animate-pulse');
+      } else if (mode === 'connected') {
+        dot.classList.add('bg-forest');
+      } else if (mode === 'error') {
+        dot.classList.add('bg-vermilion');
+      } else {
+        dot.classList.add('bg-inkMuted');
+      }
+    }
+
+    function updateGasConnectionUI() {
+      const input = document.getElementById('gas-url-input');
+      if (input) input.value = state.gasUrl || '';
+      if (state.gasUrl) {
+        setSyncStatus('connected', 'スプレッドシート連携中');
+      } else {
+        setSyncStatus('local', 'ローカル保存モード');
+      }
+    }
+
+    async function syncSongsFromGas(showToastFlag = false) {
+      if (!state.gasUrl) return;
+      setSyncStatus('syncing', '同期中...');
+
+      try {
+        const res = await fetch(state.gasUrl, { method: 'GET' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+
+        const rawList = Array.isArray(data)
+          ? data
+          : (Array.isArray(data.songs) ? data.songs : (Array.isArray(data.data) ? data.data : null));
+
+        if (rawList) {
+          state.songs = rawList.map((item, idx) => ({
+            id: String(item.id || `row-${item.rowIndex || idx + 2}`),
+            rowIndex: item.rowIndex || (idx + 2),
+            date: item.date || '',
+            member: displayCleanText(item.member || state.members[0]),
+            title: displayCleanText(item.title || '無題'),
+            artist: displayCleanText(item.artist || ''),
+            url: item.url || '',
+            comment: displayCleanText(item.comment || ''),
+            artwork: item.artwork || ''
+          }));
+          saveSongsToLocal();
+        }
+
+        if (data && Array.isArray(data.members) && data.members.length > 0) {
+          state.members = normalizeMembersArray(data.members);
+          localStorage.setItem(STORAGE_KEYS.MEMBERS, JSON.stringify(state.members));
+        }
+
+        if (state.songs.length > 0 && (!state.rouletteSong || !state.songs.some(s => String(s.id) === String(state.rouletteSong.id)))) {
+          state.rouletteSong = state.songs[0];
+        }
+
+        renderAll();
+        setSyncStatus('connected', 'スプレッドシート同期済み');
+        if (showToastFlag) {
+          showToast('スプレッドシートと同期しました');
+        }
+      } catch (err) {
+        console.error('GAS sync failed:', err);
+        setSyncStatus('error', '同期エラー（キャッシュ表示中）');
+        renderAll();
+        if (showToastFlag) {
+          showToast('同期に失敗しました。GASのURLと公開設定を確認してください');
+        }
+      }
+    }
+
+    async function postToGas(payload) {
+      if (!state.gasUrl) return null;
+      const res = await fetch(state.gasUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      return res.json().catch(() => null);
+    }
+
+    // ==========================================
+    // 4. フィルタ・検索・再生リンク生成
+    // ==========================================
+    function getFilteredSongs() {
+      const q = state.searchQuery.trim().toLowerCase();
+      return state.songs.filter((song) => {
+        if (state.filterMode !== 'all' && displayCleanText(song.member) !== state.filterMode) {
+          return false;
+        }
+        if (state.weekFilter !== 'all' && getSeminarWednesdayIso(song.date) !== state.weekFilter) {
+          return false;
+        }
+        if (q) {
+          const haystack = [
+            displayCleanText(song.title),
+            displayCleanText(song.artist),
+            displayCleanText(song.member),
+            displayCleanText(song.comment)
+          ].join(' ').toLowerCase();
+          if (!haystack.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function setMemberFilter(memberName) {
+      state.filterMode = (state.filterMode === memberName) ? 'all' : memberName;
+      const filtered = getFilteredSongs();
+      if (filtered.length > 0 && (!state.rouletteSong || !filtered.some(s => String(s.id) === String(state.rouletteSong.id)))) {
+        state.rouletteSong = filtered[0];
+      }
+      renderAll();
+    }
+
+    function toggleSearchBox() {
+      const wrap = document.getElementById('search-box-wrap');
+      const input = document.getElementById('search-input');
+      if (!wrap) return;
+      const willOpen = wrap.classList.contains('hidden');
+      if (willOpen) {
+        wrap.classList.remove('hidden');
+        if (input) input.focus();
+      } else {
+        closeSearchBox();
+      }
+    }
+
+    function closeSearchBox() {
+      const wrap = document.getElementById('search-box-wrap');
+      const input = document.getElementById('search-input');
+      if (wrap) wrap.classList.add('hidden');
+      if (input) input.value = '';
+      if (state.searchQuery !== '') {
+        state.searchQuery = '';
+        renderAll();
+      }
+    }
+
+    function resetFilters() {
+      state.filterMode = 'all';
+      state.weekFilter = 'all';
+      const weekSelect = document.getElementById('week-filter-select');
+      if (weekSelect) weekSelect.value = 'all';
+      closeSearchBox();
+      renderAll();
+    }
+
+    function updateSelectedAppDot() {
+      const dot = document.getElementById('selected-app-dot');
+      const cfg = APP_CONFIG[state.myApp] || APP_CONFIG.spotify;
+      if (dot) dot.style.backgroundColor = cfg.color;
+    }
+
+    function detectUrlService(url) {
+      const u = String(url || '').toLowerCase();
+      if (!u) return null;
+      if (u.includes('open.spotify.com') || u.includes('spotify.link')) return 'spotify';
+      if (u.includes('music.apple.com')) return 'appleMusic';
+      if (u.includes('music.youtube.com')) return 'youtubeMusic';
+      if (u.includes('youtube.com') || u.includes('youtu.be')) return 'youtube';
+      if (u.includes('music.line.me')) return 'lineMusic';
+      if (u.includes('music.amazon.')) return 'amazonMusic';
+      return null;
+    }
+
+    function buildPlaybackUrl(song, appKey = state.myApp) {
+      const rawUrl = String(song.url || '').trim();
+      const sourceService = detectUrlService(rawUrl);
+      if (rawUrl && sourceService === appKey) {
+        return rawUrl;
+      }
+      if (rawUrl && (appKey === 'youtube' || appKey === 'youtubeMusic') && (sourceService === 'youtube' || sourceService === 'youtubeMusic')) {
+        const vid = extractYoutubeVideoId(rawUrl);
+        if (vid) {
+          return appKey === 'youtubeMusic'
+            ? `https://music.youtube.com/watch?v=${vid}`
+            : `https://www.youtube.com/watch?v=${vid}`;
+        }
+      }
+
+      const query = `${displayCleanText(song.title)} ${displayCleanText(song.artist)}`.trim();
+      const encoded = encodeURIComponent(query);
+      switch (appKey) {
+        case 'spotify':
+          return `https://open.spotify.com/search/${encoded}`;
+        case 'appleMusic':
+          return `https://music.apple.com/jp/search?term=${encoded}`;
+        case 'youtubeMusic':
+          return `https://music.youtube.com/search?q=${encoded}`;
+        case 'youtube':
+          return `https://www.youtube.com/results?search_query=${encoded}`;
+        case 'lineMusic':
+          return `https://music.line.me/webapp/search/tracks?query=${encoded}`;
+        case 'amazonMusic':
+          return `https://music.amazon.co.jp/search/${encoded}`;
+        default:
+          return rawUrl || `https://www.youtube.com/results?search_query=${encoded}`;
+      }
+    }
+
+    function getSongArtworkUrl(song) {
+      if (song && song.artwork && String(song.artwork).startsWith('http')) {
+        return song.artwork;
+      }
+      const vid = extractYoutubeVideoId(song && song.url);
+      if (vid) {
+        return `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`;
+      }
+      return '';
+    }
+
+    function toggleListened(songId, btnEl, event) {
+      if (event) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      const key = String(songId);
+      const isNowListened = !state.listenedIds.has(key);
+      if (isNowListened) {
+        state.listenedIds.add(key);
+        if (btnEl) {
+          btnEl.classList.remove('animate-check-pop');
+          void btnEl.offsetWidth;
+          btnEl.classList.add('animate-check-pop');
+          spawnBurstParticles(btnEl);
+        }
+      } else {
+        state.listenedIds.delete(key);
+      }
+
+      try {
+        localStorage.setItem(STORAGE_KEYS.LISTENED, JSON.stringify(Array.from(state.listenedIds)));
+      } catch (e) {}
+
+      renderSongsGrid();
+    }
+
+    function spawnBurstParticles(anchorEl) {
+      const rect = anchorEl.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const colors = ['#D94E28', '#1F7A4C', '#161615'];
+      for (let i = 0; i < 6; i++) {
+        const p = document.createElement('span');
+        p.className = 'burst-particle';
+        const angle = (Math.PI * 2 * i) / 6;
+        const dist = 16 + Math.random() * 8;
+        p.style.left = `${cx}px`;
+        p.style.top = `${cy}px`;
+        p.style.backgroundColor = colors[i % colors.length];
+        p.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
+        p.style.setProperty('--dy', `${Math.sin(angle) * dist}px`);
+        document.body.appendChild(p);
+        setTimeout(() => p.remove(), 550);
+      }
+    }
+
+    // ==========================================
+    // 5. 今日の一曲ルーレット＆画面描画
+    // ==========================================
+    function renderRouletteCard() {
+      const container = document.getElementById('roulette-display');
+      if (!container) return;
+
+      const pool = getFilteredSongs().length > 0 ? getFilteredSongs() : state.songs;
+      if (pool.length === 0) {
+        container.innerHTML = `
+          <div class="flex items-center justify-between gap-3 py-1">
+            <p class="text-xs sm:text-sm text-inkMuted">曲が追加されると、ここからランダムで1曲をピックアップできます。</p>
+          </div>
+        `;
+        return;
+      }
+
+      const song = state.rouletteSong || pool[0];
+      const appCfg = APP_CONFIG[state.myApp] || APP_CONFIG.spotify;
+      const playUrl = buildPlaybackUrl(song, state.myApp);
+      const artUrl = getSongArtworkUrl(song);
+      const cleanTitle = displayCleanText(song.title);
+      const cleanArtist = displayCleanText(song.artist);
+      const cleanMember = displayCleanText(song.member);
+      const cleanComment = displayCleanText(song.comment);
+
+      const thumbHtml = artUrl
+        ? `<img src="${escapeHtml(artUrl)}" alt="${escapeHtml(cleanTitle)}"
+             onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"
+             class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl object-cover border border-hairline shrink-0">
+           <div style="display:none" class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-ink items-center justify-center shrink-0">
+             <div class="w-6 h-6 rounded-full border-2 border-paper/40 flex items-center justify-center">
+               <div class="w-2 h-2 rounded-full bg-vermilion"></div>
+             </div>
+           </div>`
+        : `<div class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-ink flex items-center justify-center shrink-0">
+             <div class="w-6 h-6 rounded-full border-2 border-paper/40 flex items-center justify-center">
+               <div class="w-2 h-2 rounded-full bg-vermilion"></div>
+             </div>
+           </div>`;
+
+      container.innerHTML = `
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0 flex-1">
+            ${thumbHtml}
+            <div class="min-w-0 flex-1 space-y-0.5">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] font-extrabold text-vermilion truncate">${escapeHtml(cleanMember)}</span>
+                ${song.date ? `<span class="font-mono text-[10px] text-inkMuted">${escapeHtml(formatShortDate(song.date))}</span>` : ''}
+              </div>
+              <p class="text-sm sm:text-base font-extrabold text-ink truncate">${escapeHtml(cleanTitle)}</p>
+              <p class="text-xs font-medium text-inkMuted truncate">${escapeHtml(cleanArtist)}</p>
+              ${cleanComment ? `<p class="text-[11px] text-inkMuted/90 truncate pt-0.5">「${escapeHtml(cleanComment)}」</p>` : ''}
+            </div>
+          </div>
+
+          <a href="${escapeHtml(playUrl)}" target="_blank" rel="noopener noreferrer" role="button"
+            style="background-color: ${appCfg.color};"
+            class="inline-flex items-center gap-1 px-3.5 py-2.5 rounded-xl text-white text-xs sm:text-sm font-extrabold shadow-xs hover:opacity-92 shrink-0">
+            <span>${escapeHtml(appCfg.short)}で聴く</span>
+            <span>→</span>
+          </a>
+        </div>
+      `;
+    }
+
+    function spinDailyRoulette() {
+      if (state.rouletteSpinning) return;
+      const filtered = getFilteredSongs();
+      const pool = filtered.length >= 2 ? filtered : state.songs;
+      if (pool.length === 0) {
+        showToast('まずは「＋ 曲を追加」から曲を登録してください');
+        return;
+      }
+
+      state.rouletteSpinning = true;
+      const btnIcon = document.getElementById('roulette-btn-icon');
+      const btnText = document.getElementById('roulette-btn-text');
+      if (btnIcon) btnIcon.classList.add('vinyl-spinning-fast');
+      if (btnText) btnText.textContent = '選曲中...';
+
+      let ticks = 0;
+      const maxTicks = pool.length === 1 ? 4 : 13;
+      const timer = setInterval(() => {
+        ticks++;
+        const randomPick = pool[Math.floor(Math.random() * pool.length)];
+        state.rouletteSong = randomPick;
+        renderRouletteCard();
+
+        if (ticks >= maxTicks) {
+          clearInterval(timer);
+          state.rouletteSpinning = false;
+          if (btnIcon) btnIcon.classList.remove('vinyl-spinning-fast');
+          if (btnText) btnText.textContent = 'ルーレットを回す';
+        }
+      }, 80);
+    }
+
+    function renderWeekFilterOptions() {
+      const select = document.getElementById('week-filter-select');
+      if (!select) return;
+
+      const weeks = getAvailableWeeks();
+      const prevVal = state.weekFilter;
+
+      select.innerHTML = `<option value="all">すべての回</option>` + weeks.map(w =>
+        `<option value="${escapeHtml(w.key)}">${escapeHtml(w.label)}（${w.count}曲）</option>`
+      ).join('');
+
+      if (prevVal !== 'all' && weeks.some(w => w.key === prevVal)) {
+        select.value = prevVal;
+      } else {
+        state.weekFilter = 'all';
+        select.value = 'all';
+      }
+    }
+
+    function renderFilterPills() {
+      const container = document.getElementById('filter-pills-container');
+      if (!container) return;
+
+      const isAll = state.filterMode === 'all';
+      const allBtn = `
+        <button type="button" onclick="setMemberFilter('all')"
+          class="px-3 py-1.5 rounded-full text-xs font-extrabold border cursor-pointer ${
+            isAll
+              ? 'bg-ink text-paper border-ink shadow-2xs'
+              : 'bg-surface hover:bg-surfaceSubtle text-ink border-hairline'
+          }">
+          すべて
+        </button>
+      `;
+
+      const memberBtns = state.members.map((member) => {
+        const active = state.filterMode === member;
+        return `
+          <button type="button" onclick="setMemberFilter('${escapeHtml(member).replace(/'/g, "\\'")}')"
+            class="px-3 py-1.5 rounded-full text-xs font-bold border cursor-pointer ${
+              active
+                ? 'bg-vermilion text-white border-vermilion shadow-2xs'
+                : 'bg-surface hover:bg-surfaceSubtle text-ink border-hairline'
+            }">
+            ${escapeHtml(member)}
+          </button>
+        `;
+      }).join('');
+
+      container.innerHTML = allBtn + memberBtns;
+    }
+
+    function buildSongCardHtml(song, staggerIdx = 0) {
+      const appCfg = APP_CONFIG[state.myApp] || APP_CONFIG.spotify;
+      const playUrl = buildPlaybackUrl(song, state.myApp);
+      const artUrl = getSongArtworkUrl(song);
+      const cleanTitle = displayCleanText(song.title);
+      const cleanArtist = displayCleanText(song.artist);
+      const cleanMember = displayCleanText(song.member);
+      const cleanComment = displayCleanText(song.comment);
+      const shortDate = formatShortDate(song.date);
+      const isListened = state.listenedIds.has(String(song.id));
+      const safeId = escapeHtml(String(song.id)).replace(/'/g, "\\'");
+
+      const artworkHtml = artUrl
+        ? `<img src="${escapeHtml(artUrl)}" alt="${escapeHtml(cleanTitle)}" loading="lazy"
+             onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"
+             class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-103">
+           <div style="display:none" class="w-full h-full bg-ink flex-col items-center justify-center p-4">
+             <div class="w-14 h-14 rounded-full border-2 border-paper/30 flex items-center justify-center">
+               <div class="w-4 h-4 rounded-full bg-vermilion border-2 border-paper"></div>
+             </div>
+           </div>`
+        : `<div class="w-full h-full bg-ink flex flex-col items-center justify-center p-4">
+             <div class="w-14 h-14 rounded-full border-2 border-paper/30 flex items-center justify-center">
+               <div class="w-4 h-4 rounded-full bg-vermilion border-2 border-paper"></div>
+             </div>
+           </div>`;
+
+      return `
+        <article style="--stagger: ${Math.min(staggerIdx, 12)};"
+          class="card-enter group bg-surface border border-hairline rounded-2xl overflow-hidden flex flex-col shadow-2xs hover:shadow-md transition-shadow">
+          <!-- 正方形ジャケット（日付オーバーレイなし） -->
+          <div class="relative aspect-square w-full bg-surfaceSubtle overflow-hidden">
+            <a href="${escapeHtml(playUrl)}" target="_blank" rel="noopener noreferrer" class="block w-full h-full">
+              ${artworkHtml}
+            </a>
+
+            <!-- 右上：聴いたよチェック＆編集ボタン -->
+            <div class="absolute top-2 right-2 flex items-center gap-1.5">
+              <button type="button" onclick="toggleListened('${safeId}', this, event)" title="${isListened ? '視聴済み' : '聴いたらチェック'}"
+                class="w-7 h-7 rounded-full backdrop-blur-md border flex items-center justify-center cursor-pointer shadow-xs ${
+                  isListened
+                    ? 'bg-forest text-white border-forest'
+                    : 'bg-surface/85 hover:bg-surface text-inkMuted border-hairline'
+                }">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                </svg>
+              </button>
+
+              <button type="button" onclick="openEditModal('${safeId}')" title="編集・削除"
+                class="w-7 h-7 rounded-full bg-surface/85 hover:bg-surface backdrop-blur-md border border-hairline text-inkMuted hover:text-ink flex items-center justify-center cursor-pointer shadow-xs">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- 曲情報 -->
+          <div class="p-3 sm:p-3.5 flex-1 flex flex-col justify-between gap-2.5">
+            <div class="space-y-1 min-w-0">
+              <span class="inline-block text-[10px] sm:text-[11px] font-extrabold text-vermilion bg-vermilion/8 px-2 py-0.5 rounded-md truncate max-w-full">
+                ${escapeHtml(cleanMember)}
+              </span>
+              <h3 class="text-xs sm:text-sm font-extrabold text-ink leading-snug line-clamp-2">
+                ${escapeHtml(cleanTitle)}
+              </h3>
+              <p class="text-[11px] sm:text-xs font-medium text-inkMuted truncate">
+                ${escapeHtml(cleanArtist)}
+              </p>
+              ${cleanComment
+                ? `<p class="text-[11px] text-inkMuted/90 bg-paper rounded-lg px-2 py-1.5 leading-relaxed line-clamp-2 mt-1">${escapeHtml(cleanComment)}</p>`
+                : ''
+              }
+            </div>
+
+            <!-- 最下部：左に日付、右に再生アプリカラーの「聴く →」ボタン -->
+            <div class="pt-2 border-t border-hairline/70 flex items-center justify-between gap-2">
+              <span class="font-mono text-[11px] font-medium text-inkMuted truncate">
+                ${escapeHtml(shortDate)}
+              </span>
+              <a href="${escapeHtml(playUrl)}" target="_blank" rel="noopener noreferrer" role="button"
+                style="background-color: ${appCfg.color};"
+                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-white text-[11px] sm:text-xs font-extrabold shadow-2xs hover:opacity-90 shrink-0">
+                <span>聴く</span>
+                <span>→</span>
+              </a>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderSongsGrid() {
+      const gridContainer = document.getElementById('songs-grid');
+      const emptyState = document.getElementById('empty-state');
+      const labelEl = document.getElementById('active-filter-label');
+      const badgeEl = document.getElementById('filtered-count-badge');
+      if (!gridContainer) return;
+
+      const filtered = getFilteredSongs();
+
+      if (labelEl) {
+        const parts = [];
+        if (state.weekFilter !== 'all') parts.push(formatWednesdayLabel(state.weekFilter));
+        if (state.filterMode !== 'all') parts.push(`${state.filterMode}の選曲`);
+        labelEl.textContent = parts.length > 0 ? parts.join(' · ') : 'すべての共有曲';
+      }
+      if (badgeEl) {
+        badgeEl.textContent = `${filtered.length}曲`;
+      }
+
+      if (filtered.length === 0) {
+        gridContainer.innerHTML = '';
+        if (emptyState) emptyState.classList.remove('hidden');
+        return;
+      }
+
+      if (emptyState) emptyState.classList.add('hidden');
+
+      // 「すべての回」表示時は水曜回ごとに見出しをつけてグループ表示
+      if (state.weekFilter === 'all') {
+        const groups = new Map();
+        for (const song of filtered) {
+          const wKey = getSeminarWednesdayIso(song.date);
+          if (!groups.has(wKey)) groups.set(wKey, []);
+          groups.get(wKey).push(song);
+        }
+
+        const sortedKeys = Array.from(groups.keys()).sort((a, b) => {
+          if (a === 'unknown') return 1;
+          if (b === 'unknown') return -1;
+          return b.localeCompare(a);
+        });
+
+        let cardCounter = 0;
+        gridContainer.innerHTML = sortedKeys.map((wKey) => {
+          const items = groups.get(wKey);
+          const cardsHtml = items.map(s => buildSongCardHtml(s, cardCounter++)).join('');
+          return `
+            <div class="space-y-3">
+              <div class="flex items-center gap-2.5">
+                <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-surface border border-hairline text-ink">
+                  ${escapeHtml(formatWednesdayLabel(wKey))}
+                </span>
+                <div class="h-px flex-1 bg-hairline"></div>
+                <span class="font-mono text-[11px] text-inkMuted">${items.length}曲</span>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+                ${cardsHtml}
+              </div>
+            </div>
+          `;
+        }).join('');
+      } else {
+        gridContainer.innerHTML = `
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+            ${filtered.map((s, idx) => buildSongCardHtml(s, idx)).join('')}
+          </div>
+        `;
+      }
+    }
+
+    function renderSkeletonGrid() {
+      const gridContainer = document.getElementById('songs-grid');
+      if (!gridContainer) return;
+      const cards = Array.from({ length: 6 }).map(() => `
+        <div class="bg-surface border border-hairline rounded-2xl overflow-hidden">
+          <div class="aspect-square w-full skeleton-shimmer"></div>
+          <div class="p-3.5 space-y-2">
+            <div class="h-3 w-14 rounded skeleton-shimmer"></div>
+            <div class="h-4 w-4/5 rounded skeleton-shimmer"></div>
+            <div class="h-3 w-3/5 rounded skeleton-shimmer"></div>
+          </div>
+        </div>
+      `).join('');
+      gridContainer.innerHTML = `<div class="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">${cards}</div>`;
+    }
+
+    function renderAll() {
+      renderWeekFilterOptions();
+      renderFilterPills();
+      renderRouletteCard();
+      renderSongsGrid();
+    }
+
+    // ==========================================
+    // 6. モーダルタブ切替 & URLからの曲情報自動取得
+    // ==========================================
+    function switchAddTab(tab) {
+      const singleBtn = document.getElementById('tab-btn-single');
+      const slackBtn = document.getElementById('tab-btn-slack');
+      const singlePanel = document.getElementById('panel-single');
+      const slackPanel = document.getElementById('panel-slack');
+      if (!singleBtn || !slackBtn || !singlePanel || !slackPanel) return;
+
+      if (tab === 'single') {
+        singleBtn.className = 'pb-2.5 text-xs sm:text-sm font-extrabold border-b-2 border-vermilion text-ink cursor-pointer';
+        slackBtn.className = 'pb-2.5 text-xs sm:text-sm font-bold border-b-2 border-transparent text-inkMuted hover:text-ink cursor-pointer';
+        singlePanel.classList.remove('hidden');
+        slackPanel.classList.add('hidden');
+      } else {
+        slackBtn.className = 'pb-2.5 text-xs sm:text-sm font-extrabold border-b-2 border-vermilion text-ink cursor-pointer';
+        singleBtn.className = 'pb-2.5 text-xs sm:text-sm font-bold border-b-2 border-transparent text-inkMuted hover:text-ink cursor-pointer';
+        slackPanel.classList.remove('hidden');
+        singlePanel.classList.add('hidden');
+      }
+    }
+
+    async function fetchMetadataFromUrl(rawUrl) {
+      const url = String(rawUrl || '').trim();
+      if (!url || !url.startsWith('http')) return null;
+
+      try {
+        // 1. YouTube / YouTube Music
+        const ytId = extractYoutubeVideoId(url);
+        if (ytId) {
+          const oembedUrl = `https://www.youtube.com/oembed?url=${encodeURIComponent(`https://www.youtube.com/watch?v=${ytId}`)}&format=json`;
+          const res = await fetch(oembedUrl);
+          if (res.ok) {
+            const data = await res.json();
+            return {
+              title: data.title || '',
+              artist: (data.author_name || '').replace(/\s*-\s*Topic$/i, '').trim(),
+              artwork: `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`
+            };
+          }
+          return {
+            title: '',
+            artist: '',
+            artwork: `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`
+          };
+        }
+
+        // 2. Spotify
+        if (url.includes('open.spotify.com')) {
+          const oembedUrl = `https://open.spotify.com/oembed?url=${encodeURIComponent(url)}`;
+          const res = await fetch(oembedUrl);
+          if (res.ok) {
+            const data = await res.json();
+            let title = data.title || '';
+            let artist = '';
+            const byMatch = title.match(/^(.+?)\s+-\s+(?:song and lyrics by|Single by|EP by|Album by|by)\s+(.+)$/i);
+            if (byMatch) {
+              title = byMatch[1].trim();
+              artist = byMatch[2].replace(/\s*\|\s*Spotify$/i, '').trim();
+            }
+            return {
+              title,
+              artist,
+              artwork: data.thumbnail_url || ''
+            };
+          }
+        }
+
+        // 3. Apple Music (iTunes Lookup API)
+        if (url.includes('music.apple.com')) {
+          const parsedUrl = new URL(url);
+          const trackId = parsedUrl.searchParams.get('i');
+          const pathIds = parsedUrl.pathname.match(/\/(\d{6,})/g);
+          const lookupId = trackId || (pathIds ? pathIds[pathIds.length - 1].replace('/', '') : null);
+
+          if (lookupId) {
+            const itunesRes = await fetch(`https://itunes.apple.com/lookup?id=${encodeURIComponent(lookupId)}&country=jp`);
+            if (itunesRes.ok) {
+              const json = await itunesRes.json();
+              const item = Array.isArray(json.results)
+                ? (json.results.find(r => r.wrapperType === 'track') || json.results[0])
+                : null;
+              if (item) {
+                const art = item.artworkUrl100
+                  ? item.artworkUrl100.replace('100x100bb', '600x600bb')
+                  : '';
+                return {
+                  title: item.trackName || item.collectionName || '',
+                  artist: item.artistName || '',
+                  artwork: art
+                };
+              }
+            }
+          }
+        }
+      } catch (e) {
+        console.warn('Metadata fetch error:', e);
+      }
+      return null;
+    }
+
+    async function autoFillFromUrlInput() {
+      const urlInput = document.getElementById('single-url-input');
+      const statusEl = document.getElementById('autofetch-status');
+      const titleInput = document.getElementById('single-title-input');
+      const artistInput = document.getElementById('single-artist-input');
+      const artworkInput = document.getElementById('single-artwork-input');
+
+      const url = urlInput ? urlInput.value.trim() : '';
+      if (!url) {
+        showToast('先に曲のURLを貼り付けてください');
+        return;
+      }
+
+      if (statusEl) statusEl.textContent = '取得中...';
+      const meta = await fetchMetadataFromUrl(url);
+
+      if (meta && (meta.title || meta.artist || meta.artwork)) {
+        if (meta.title && titleInput) titleInput.value = meta.title;
+        if (meta.artist && artistInput) artistInput.value = meta.artist;
+        if (meta.artwork && artworkInput) artworkInput.value = meta.artwork;
+        if (statusEl) statusEl.textContent = meta.title ? '自動取得しました' : 'ジャケ写を取得しました';
+      } else {
+        if (statusEl) statusEl.textContent = '手入力してください';
+      }
+    }
+
+    // ==========================================
     // 7. プレイリスト出力（TuneMyMusic 一括転送・テキスト出力）
     // ==========================================
     function extractYoutubeVideoId(url) {
