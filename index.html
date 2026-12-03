@@ -1770,55 +1770,35 @@
         state.songs.filter(s => isWithinLast7Days(s.date)).map(s => s.member)
       );
 
-      const periodPillBase = 'px-3 py-2 sm:py-1.5 rounded-lg text-xs font-bold cursor-pointer border inline-flex items-center justify-center sm:justify-start gap-1.5';
-      const memberPillBase = 'w-full sm:w-auto px-3 py-2 sm:py-1.5 rounded-lg text-xs font-bold cursor-pointer border flex sm:inline-flex items-center justify-between sm:justify-start gap-1.5 min-w-0';
-      const activeClass = 'bg-ink text-paper border-ink';
+      const chipBase = 'px-2.5 py-1 rounded-full text-xs font-bold cursor-pointer border inline-flex items-center gap-1.5 transition';
+      const activeClass = 'bg-ink text-paper border-ink shadow-2xs';
       const inactiveClass = 'bg-surface hover:bg-surfaceSubtle text-inkMuted hover:text-ink border-hairline';
 
-      const weekCount = state.songs.filter(s => isWithinLast7Days(s.date)).length;
-
       let html = `
-        <div class="space-y-2 sm:space-y-0 sm:flex sm:flex-wrap sm:items-center sm:gap-1.5">
-          <!-- 期間フィルタ（スマホでも横並び2分割） -->
-          <div class="grid grid-cols-2 sm:flex items-center gap-1.5">
-            <button onclick="setFilterMode('ALL')" class="${periodPillBase} ${state.filterMode === 'ALL' ? activeClass : inactiveClass}">
-              <span>すべて</span>
-              <span class="font-mono text-[10px] opacity-70">${state.songs.length}</span>
-            </button>
-            <button onclick="setFilterMode('WEEK')" class="${periodPillBase} ${state.filterMode === 'WEEK' ? activeClass : inactiveClass}">
-              <span>今週</span>
-              <span class="font-mono text-[10px] opacity-70">${weekCount}</span>
-            </button>
-          </div>
-
-          <span class="hidden sm:inline-block h-4 w-px bg-hairline mx-1"></span>
-
-          <!-- メンバー9人フィルタ（スマホでは2列グリッドで一発タップ可能） -->
-          <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button onclick="setFilterMode('ALL')" class="${chipBase} ${state.filterMode === 'ALL' ? activeClass : inactiveClass}">
+            <span>すべて</span>
+          </button>
+          <button onclick="setFilterMode('WEEK')" class="${chipBase} ${state.filterMode === 'WEEK' ? activeClass : inactiveClass}">
+            <span>今週</span>
+          </button>
+          <span class="h-3.5 w-px bg-hairline mx-0.5"></span>
       `;
 
       members.forEach(member => {
         const modeKey = `MEMBER:${member}`;
         const isActive = state.filterMode === modeKey;
         const hasSubmittedThisWeek = recentMembers.has(member);
-        const count = state.songs.filter(s => s.member === member).length;
 
         html += `
-          <button onclick="setFilterMode('${escapeAttr(modeKey)}')" class="${memberPillBase} ${isActive ? activeClass : inactiveClass}">
-            <span class="flex items-center gap-1.5 min-w-0">
-              <span class="w-1.5 h-1.5 rounded-full shrink-0 ${hasSubmittedThisWeek ? 'bg-emerald-500' : (isActive ? 'bg-paper/35' : 'bg-inkMuted/35')}"></span>
-              <span class="truncate">${escapeHtml(member)}</span>
-            </span>
-            <span class="font-mono text-[10px] opacity-65 shrink-0">${count}</span>
+          <button onclick="setFilterMode('${escapeAttr(modeKey)}')" class="${chipBase} ${isActive ? activeClass : inactiveClass}">
+            <span class="w-1.5 h-1.5 rounded-full shrink-0 ${hasSubmittedThisWeek ? 'bg-emerald-500' : (isActive ? 'bg-paper/35' : 'bg-inkMuted/30')}"></span>
+            <span>${escapeHtml(member)}</span>
           </button>
         `;
       });
 
-      html += `
-          </div>
-        </div>
-      `;
-
+      html += `</div>`;
       container.innerHTML = html;
     }
 
