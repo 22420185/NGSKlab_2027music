@@ -3,23 +3,28 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Zemi Tune - ゼミ音楽共有ダッシュボード</title>
+  <title>Zemi Tune — ゼミ音楽アーカイブ</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
   <script>
     tailwind.config = {
       theme: {
         extend: {
           fontFamily: {
-            sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
+            sans: ['"Plus Jakarta Sans"', '"Noto Sans JP"', 'sans-serif'],
+            mono: ['"Space Mono"', 'monospace'],
           },
           colors: {
-            slateDark: '#0F172A',
-            offWhite: '#F8FAFC',
-            accentYellow: '#FACC15',
-            accentYellowHover: '#EAB308',
+            paper: '#F6F4EF',
+            surface: '#FDFCF9',
+            surfaceSubtle: '#EFECE4',
+            ink: '#161615',
+            inkMuted: '#68645E',
+            hairline: '#E2DDD2',
+            vermilion: '#D94E28',
+            vermilionHover: '#C0411E',
           }
         }
       }
@@ -31,9 +36,10 @@
       --smooth-out: cubic-bezier(0.16, 1, 0.3, 1);
     }
     body {
-      background-color: #F8FAFC;
-      color: #0F172A;
+      background-color: #F6F4EF;
+      color: #161615;
       -webkit-font-smoothing: antialiased;
+      font-feature-settings: "palt";
     }
     .no-scrollbar::-webkit-scrollbar {
       display: none;
@@ -47,11 +53,11 @@
     .tactile-btn,
     button,
     a[href] {
-      transition: transform 0.22s var(--spring-easing), background-color 0.18s ease, box-shadow 0.2s ease, border-color 0.18s ease, opacity 0.18s ease;
+      transition: transform 0.22s var(--spring-easing), background-color 0.18s ease, box-shadow 0.22s ease, border-color 0.18s ease, color 0.18s ease, opacity 0.18s ease;
     }
     button:active:not(:disabled),
     a[href]:active {
-      transform: translateY(1.5px) scale(0.965);
+      transform: translateY(1.5px) scale(0.97);
     }
 
     /* 2. リップル（波紋）エフェクト */
@@ -63,7 +69,7 @@
       position: absolute;
       border-radius: 9999px;
       background: currentColor;
-      opacity: 0.14;
+      opacity: 0.12;
       transform: scale(0);
       pointer-events: none;
       animation: rippleExpand 0.52s var(--smooth-out) forwards;
@@ -75,18 +81,21 @@
       }
     }
 
-    /* 3. カードホバー＆スタッガー出現アニメーション */
-    .card-elevate {
-      transition: transform 0.26s var(--smooth-out), box-shadow 0.26s var(--smooth-out), border-color 0.2s ease;
+    /* 3. レコードスリーブ・カードのホバー＆連続出現モーション */
+    .sleeve-card {
+      background-color: #FDFCF9;
+      border: 1px solid #E2DDD2;
+      transition: transform 0.28s var(--smooth-out), box-shadow 0.28s var(--smooth-out), border-color 0.2s ease;
     }
-    .card-elevate:hover {
+    .sleeve-card:hover {
       transform: translateY(-3px);
-      box-shadow: 0 14px 28px -10px rgba(15, 23, 42, 0.1);
+      border-color: #C9C2B3;
+      box-shadow: 0 18px 34px -14px rgba(22, 22, 21, 0.11);
     }
     .song-card-enter {
       opacity: 0;
-      transform: translateY(12px) scale(0.985);
-      animation: cardPopIn 0.38s var(--smooth-out) forwards;
+      transform: translateY(12px) scale(0.988);
+      animation: cardPopIn 0.4s var(--smooth-out) forwards;
       animation-delay: calc(var(--stagger, 0) * 32ms);
     }
     @keyframes cardPopIn {
@@ -129,14 +138,14 @@
     .skeleton-shimmer {
       position: relative;
       overflow: hidden;
-      background-color: #E2E8F0;
+      background-color: #EAE5DA;
     }
     .skeleton-shimmer::after {
       content: '';
       position: absolute;
       inset: 0;
       transform: translateX(-100%);
-      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent);
+      background: linear-gradient(90deg, transparent, rgba(253, 252, 249, 0.72), transparent);
       animation: shimmerSweep 1.25s infinite;
     }
     @keyframes shimmerSweep {
@@ -155,7 +164,7 @@
     }
     .modal-panel {
       opacity: 0;
-      transform: translateY(24px) scale(0.97);
+      transform: translateY(24px) scale(0.975);
       transition: transform 0.32s var(--spring-easing), opacity 0.22s ease;
     }
     .modal-backdrop.is-open .modal-panel {
@@ -198,306 +207,288 @@
     }
     .animate-input-shake {
       animation: inputShake 0.38s ease-in-out;
-      border-color: #EF4444 !important;
-      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.16) !important;
+      border-color: #D94E28 !important;
+      box-shadow: 0 0 0 3px rgba(217, 78, 40, 0.16) !important;
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col pb-28">
+<body class="min-h-screen flex flex-col pb-28 selection:bg-vermilion selection:text-white">
 
-  <!-- ==================== 1. GAS未設定時のローカル保存モードバナー ==================== -->
-  <div id="demo-banner" class="hidden bg-amber-50 border-b border-amber-200 px-4 py-2.5">
-    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
-      <div class="flex items-center gap-2 text-amber-900 font-medium">
-        <span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 font-extrabold text-[11px]">ローカル保存モード</span>
-        <span>現在はブラウザ内に一時保存されています。GAS WebアプリURLを設定すると8人全員でリアルタイム共有できます。</span>
+  <!-- ==================== 1. GAS未設定時のローカル保存モード通知バー ==================== -->
+  <div id="demo-banner" class="hidden bg-ink text-paper border-b border-ink/80 px-4 py-2">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="flex items-center gap-2.5">
+        <span class="font-mono uppercase tracking-wider text-[10px] px-2 py-0.5 rounded-sm bg-vermilion text-white font-bold">LOCAL MODE</span>
+        <span class="text-paper/85">現在は端末内に一時保存中です。GAS URLを接続するとゼミ9人全員でリアルタイム共有できます。</span>
       </div>
       <button onclick="openSettingsModal()"
-        class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-slateDark font-extrabold text-xs transition cursor-pointer shrink-0">
-        GAS連携を設定して8人で同期する →
+        class="px-3 py-1 rounded-md bg-paper text-ink hover:bg-surfaceSubtle font-bold text-xs cursor-pointer shrink-0">
+        GAS連携を設定する →
       </button>
     </div>
   </div>
 
-  <!-- ==================== 2. スティッキーヘッダー ==================== -->
-  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <!-- ロゴ & 同期ステータス -->
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-2xl bg-accentYellow flex items-center justify-center shadow-xs border border-yellow-400 shrink-0">
-            <svg class="w-6 h-6 text-slateDark" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
-            </svg>
-          </div>
-          <div>
-            <div class="flex items-center gap-2">
-              <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slateDark">Zemi Tune</h1>
-              <span id="sync-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
-                <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
-                <span id="sync-status-text">読み込み中...</span>
-              </span>
-            </div>
-            <p class="text-[11px] text-slate-500 hidden sm:block">ゼミ8人の推し曲を、URL自動入力＆自分の音楽アプリでワンタップ再生</p>
-          </div>
+  <!-- ==================== 2. スティッキー・エディトリアルヘッダー ==================== -->
+  <header class="sticky top-0 z-40 bg-paper/92 backdrop-blur-md border-b border-hairline">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <!-- ブランドロゴ（レコード盤モチーフ） & 同期ステータス -->
+      <div class="flex items-center gap-3.5 min-w-0">
+        <div class="w-9 h-9 rounded-full bg-ink flex items-center justify-center shrink-0 relative shadow-xs">
+          <span class="w-3.5 h-3.5 rounded-full border border-paper/35 flex items-center justify-center">
+            <span class="w-1.5 h-1.5 rounded-full bg-vermilion"></span>
+          </span>
+        </div>
+        <div class="flex items-baseline gap-2.5 min-w-0">
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-ink whitespace-nowrap">Zemi Tune</h1>
+          <span class="hidden md:inline text-xs font-medium text-inkMuted truncate">Seminar Listening Archive · 9 Members</span>
+          <span id="sync-status-badge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium bg-surface border border-hairline text-inkMuted shrink-0">
+            <span id="sync-status-dot" class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+            <span id="sync-status-text">読み込み中</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- 右側コントロール群 -->
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- 自分の音楽アプリセレクター -->
+        <div class="flex items-center bg-surface border border-hairline rounded-lg px-2.5 py-1.5 shadow-2xs">
+          <span id="selected-app-dot" class="w-2 h-2 rounded-full bg-[#1DB954] mr-2 shrink-0"></span>
+          <label for="my-app-select" class="text-[11px] font-medium text-inkMuted mr-1.5 hidden lg:inline whitespace-nowrap">再生アプリ</label>
+          <select id="my-app-select"
+            class="bg-transparent text-xs sm:text-sm font-bold text-ink focus:outline-none cursor-pointer">
+            <option value="spotify">Spotify</option>
+            <option value="appleMusic">Apple Music</option>
+            <option value="youtubeMusic">YouTube Music</option>
+            <option value="youtube">YouTube</option>
+            <option value="lineMusic">LINE MUSIC</option>
+            <option value="amazonMusic">Amazon Music</option>
+          </select>
         </div>
 
-        <!-- 右側アクション群 -->
-        <div class="flex items-center gap-2 flex-wrap">
-          <!-- 自分の音楽アプリセレクター -->
-          <div class="flex items-center bg-slate-100 border border-slate-200 rounded-xl px-2.5 py-1.5">
-            <span id="selected-app-dot" class="w-2.5 h-2.5 rounded-full bg-[#1DB954] mr-1.5 shrink-0"></span>
-            <label for="my-app-select" class="text-[11px] font-bold text-slate-500 mr-1.5 hidden md:inline whitespace-nowrap">自分のアプリ:</label>
-            <select id="my-app-select"
-              class="bg-transparent text-xs sm:text-sm font-extrabold text-slateDark focus:outline-none cursor-pointer">
-              <option value="spotify">Spotify</option>
-              <option value="appleMusic">Apple Music</option>
-              <option value="youtubeMusic">YouTube Music</option>
-              <option value="youtube">YouTube</option>
-              <option value="lineMusic">LINE MUSIC</option>
-              <option value="amazonMusic">Amazon Music</option>
-            </select>
-          </div>
+        <!-- 同期（更新）ボタン -->
+        <button id="sync-btn" onclick="syncSongsFromGas(true)" title="スプレッドシートから最新データを再取得"
+          class="inline-flex items-center justify-center w-9 h-9 sm:w-auto sm:px-3 sm:py-2 rounded-lg bg-surface hover:bg-surfaceSubtle border border-hairline text-ink text-xs font-bold cursor-pointer">
+          <svg id="sync-icon" class="w-4 h-4 text-inkMuted" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+          </svg>
+          <span class="hidden sm:inline sm:ml-1.5">同期</span>
+        </button>
 
-          <!-- 同期（更新）ボタン -->
-          <button id="sync-btn" onclick="syncSongsFromGas(true)" title="スプレッドシートから最新データを再取得"
-            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slateDark text-xs font-bold transition cursor-pointer">
-            <svg id="sync-icon" class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
-            </svg>
-            <span class="hidden sm:inline">同期</span>
-          </button>
+        <!-- 設定ボタン -->
+        <button onclick="openSettingsModal()" title="GAS連携・9人メンバー設定"
+          class="inline-flex items-center justify-center w-9 h-9 sm:w-auto sm:px-3 sm:py-2 rounded-lg bg-surface hover:bg-surfaceSubtle border border-hairline text-ink text-xs font-bold cursor-pointer">
+          <svg class="w-4 h-4 text-inkMuted" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <span class="hidden sm:inline sm:ml-1.5">設定</span>
+        </button>
 
-          <!-- GAS設定ボタン -->
-          <button onclick="openSettingsModal()" title="GAS連携・メンバー設定"
-            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slateDark text-xs font-bold transition cursor-pointer">
-            <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
-              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-            </svg>
-            <span class="hidden sm:inline">GAS設定</span>
-          </button>
-
-          <!-- ＋ 曲を追加 / Slack取込ボタン -->
-          <button onclick="openAddModal()"
-            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-accentYellow hover:bg-accentYellowHover text-slateDark text-xs sm:text-sm font-extrabold shadow-xs border border-yellow-400 transition cursor-pointer">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-            </svg>
-            <span>曲を追加 / Slack取込</span>
-          </button>
-        </div>
+        <!-- ＋ 曲を追加 / Slack取込ボタン -->
+        <button onclick="openAddModal()"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-ink hover:bg-ink/88 text-paper text-xs sm:text-sm font-bold shadow-xs cursor-pointer">
+          <svg class="w-4 h-4 text-vermilion" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+          <span>曲を追加</span>
+        </button>
       </div>
     </div>
   </header>
 
   <!-- ==================== 3. メインコンテンツ ==================== -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 space-y-6">
 
-    <!-- 3A. プレイリスト生成 & 連続視聴アクションバー -->
-    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-      <div class="space-y-1">
-        <div class="flex items-center gap-2">
-          <span class="px-2 py-0.5 rounded-md bg-slateDark text-white text-[11px] font-extrabold">まとめ再生</span>
-          <span id="filter-summary-text" class="text-xs font-semibold text-slate-500">表示中: すべて (0曲)</span>
-        </div>
-        <h2 class="text-base sm:text-lg font-extrabold text-slateDark">
-          表示中の曲をまとめてプレイリスト化・連続視聴
-        </h2>
-        <p class="text-xs text-slate-500">
-          YouTube即席プレイリストや、TuneMyMusic用の曲名リスト出力、1曲ずつ順番に開く連続視聴バーを利用できます。
-        </p>
-      </div>
-
-      <div class="flex flex-wrap items-center gap-2.5 shrink-0">
-        <button onclick="startSequentialSession()"
-          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slateDark hover:bg-slate-800 text-white text-xs sm:text-sm font-extrabold shadow-xs transition cursor-pointer">
-          <svg class="w-4 h-4 text-accentYellow" fill="currentColor" viewBox="0 0 24 24">
-            <path d="M8 5v14l11-7z"/>
-          </svg>
-          <span>連続視聴する</span>
-        </button>
-
-        <button onclick="openPlaylistModal()"
-          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slateDark text-xs sm:text-sm font-bold transition cursor-pointer">
-          <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 12h16.5m-16.5 3.75h16.5M3.75 19.5h16.5M5.625 4.5h12.75a1.875 1.875 0 010 3.75H5.625a1.875 1.875 0 010-3.75z" />
-          </svg>
-          <span>プレイリスト出力</span>
-        </button>
-      </div>
-    </section>
-
-    <!-- 3B. 8人メンバーの提出状況 & フィルタ・検索セクション -->
-    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4">
-      <!-- 上段：今週の提出進捗（直近7日以内） -->
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-slate-100">
-        <div class="flex items-center gap-3 flex-1">
-          <div class="shrink-0">
-            <span class="text-xs font-bold text-slate-500">今週の提出状況（直近7日）</span>
-            <p id="weekly-progress-label" class="text-sm sm:text-base font-extrabold text-slateDark">今週の提出: 0 / 8人</p>
+    <!-- 3A. セッション・アーカイブ制御バー（管理画面感を排した統合ツールバー） -->
+    <section class="border-b border-hairline pb-5 space-y-4">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <!-- 左：今週の提出進捗（9人分） & 表示中サマリー -->
+        <div class="space-y-2 flex-1 max-w-xl">
+          <div class="flex items-baseline justify-between gap-3">
+            <div class="flex items-baseline gap-2.5">
+              <span class="font-mono text-[11px] uppercase tracking-widest text-inkMuted">WEEKLY LOG</span>
+              <h2 id="weekly-progress-label" class="text-base sm:text-lg font-extrabold tracking-tight text-ink">今週の提出: 0 / 9人</h2>
+            </div>
+            <span id="filter-summary-text" class="text-xs font-medium text-inkMuted">表示中: すべて (0曲)</span>
           </div>
-          <div class="flex-1 max-w-xs bg-slate-100 h-2.5 rounded-full overflow-hidden">
-            <div id="weekly-progress-bar" class="bg-emerald-500 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+          <div class="w-full bg-surfaceSubtle h-1.5 rounded-full overflow-hidden">
+            <div id="weekly-progress-bar" class="bg-ink h-full rounded-full transition-all duration-500" style="width: 0%"></div>
           </div>
         </div>
 
-        <!-- 検索バー -->
-        <div class="relative w-full md:w-72">
-          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
-          </svg>
-          <input id="search-input" type="text" placeholder="曲名・アーティスト・コメント検索..."
-            class="w-full pl-9 pr-8 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-accentYellow">
-          <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        <!-- 右：連続視聴 & プレイリスト出力 & 検索 -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="startSequentialSession()"
+            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-vermilion hover:bg-vermilionHover text-white text-xs sm:text-sm font-bold shadow-2xs cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M8 5v14l11-7z"/>
             </svg>
+            <span>連続視聴</span>
           </button>
+
+          <button onclick="openPlaylistModal()"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-surface hover:bg-surfaceSubtle border border-hairline text-ink text-xs sm:text-sm font-bold cursor-pointer">
+            <svg class="w-4 h-4 text-inkMuted" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 12h16.5m-16.5 3.75h16.5M3.75 19.5h16.5M5.625 4.5h12.75a1.875 1.875 0 010 3.75H5.625a1.875 1.875 0 010-3.75z" />
+            </svg>
+            <span>プレイリスト出力</span>
+          </button>
+
+          <!-- 検索バー -->
+          <div class="relative w-full sm:w-64">
+            <svg class="w-4 h-4 text-inkMuted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+            </svg>
+            <input id="search-input" type="text" placeholder="曲名・アーティスト・コメント..."
+              class="w-full pl-9 pr-8 py-2 rounded-lg border border-hairline bg-surface focus:bg-white text-xs sm:text-sm text-ink placeholder:text-inkMuted/65 focus:outline-none focus:border-ink">
+            <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-inkMuted hover:text-ink cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
         </div>
       </div>
 
-      <!-- 下段：期間＆メンバー別フィルタピル -->
-      <div class="space-y-2">
-        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="filter-pills-container">
-          <!-- JSで動的生成 -->
-        </div>
+      <!-- メンバー＆期間フィルタ行 -->
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1" id="filter-pills-container">
+        <!-- JSで動的生成 -->
       </div>
     </section>
 
-    <!-- 3C. スケルトンスクリーン（読み込み中） -->
+    <!-- 3B. スケルトンスクリーン（読み込み中） -->
     <div id="loading-state" class="hidden space-y-4">
-      <div class="flex items-center justify-center gap-2 text-xs font-bold text-slate-500">
-        <span class="w-2 h-2 rounded-full bg-accentYellow animate-ping"></span>
-        <span>Googleスプレッドシートから最新の曲を読み込み中...</span>
+      <div class="flex items-center gap-2 text-xs font-medium text-inkMuted">
+        <span class="w-2 h-2 rounded-full bg-vermilion animate-ping"></span>
+        <span>スプレッドシートからアーカイブを取得中...</span>
       </div>
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+        <div class="bg-surface rounded-xl border border-hairline p-4 space-y-3.5">
           <div class="flex justify-between items-center">
-            <div class="w-20 h-6 rounded-full skeleton-shimmer"></div>
-            <div class="w-16 h-4 rounded-md skeleton-shimmer"></div>
+            <div class="w-20 h-4 rounded-sm skeleton-shimmer"></div>
+            <div class="w-16 h-4 rounded-sm skeleton-shimmer"></div>
           </div>
-          <div class="flex items-center gap-3">
-            <div class="w-12 h-12 rounded-xl skeleton-shimmer shrink-0"></div>
+          <div class="flex items-center gap-3.5">
+            <div class="w-14 h-14 rounded-lg skeleton-shimmer shrink-0"></div>
             <div class="flex-1 space-y-2">
-              <div class="w-3/4 h-4 rounded-md skeleton-shimmer"></div>
-              <div class="w-1/2 h-3 rounded-md skeleton-shimmer"></div>
+              <div class="w-3/4 h-4 rounded-sm skeleton-shimmer"></div>
+              <div class="w-1/2 h-3 rounded-sm skeleton-shimmer"></div>
             </div>
           </div>
-          <div class="w-full h-10 rounded-xl skeleton-shimmer"></div>
-          <div class="w-full h-9 rounded-xl skeleton-shimmer"></div>
+          <div class="w-full h-10 rounded-lg skeleton-shimmer"></div>
+          <div class="w-full h-9 rounded-lg skeleton-shimmer"></div>
         </div>
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 hidden md:block">
+        <div class="bg-surface rounded-xl border border-hairline p-4 space-y-3.5 hidden md:block">
           <div class="flex justify-between items-center">
-            <div class="w-20 h-6 rounded-full skeleton-shimmer"></div>
-            <div class="w-16 h-4 rounded-md skeleton-shimmer"></div>
+            <div class="w-20 h-4 rounded-sm skeleton-shimmer"></div>
+            <div class="w-16 h-4 rounded-sm skeleton-shimmer"></div>
           </div>
-          <div class="flex items-center gap-3">
-            <div class="w-12 h-12 rounded-xl skeleton-shimmer shrink-0"></div>
+          <div class="flex items-center gap-3.5">
+            <div class="w-14 h-14 rounded-lg skeleton-shimmer shrink-0"></div>
             <div class="flex-1 space-y-2">
-              <div class="w-2/3 h-4 rounded-md skeleton-shimmer"></div>
-              <div class="w-1/2 h-3 rounded-md skeleton-shimmer"></div>
+              <div class="w-2/3 h-4 rounded-sm skeleton-shimmer"></div>
+              <div class="w-1/2 h-3 rounded-sm skeleton-shimmer"></div>
             </div>
           </div>
-          <div class="w-full h-10 rounded-xl skeleton-shimmer"></div>
-          <div class="w-full h-9 rounded-xl skeleton-shimmer"></div>
+          <div class="w-full h-10 rounded-lg skeleton-shimmer"></div>
+          <div class="w-full h-9 rounded-lg skeleton-shimmer"></div>
         </div>
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 hidden lg:block">
+        <div class="bg-surface rounded-xl border border-hairline p-4 space-y-3.5 hidden lg:block">
           <div class="flex justify-between items-center">
-            <div class="w-20 h-6 rounded-full skeleton-shimmer"></div>
-            <div class="w-16 h-4 rounded-md skeleton-shimmer"></div>
+            <div class="w-20 h-4 rounded-sm skeleton-shimmer"></div>
+            <div class="w-16 h-4 rounded-sm skeleton-shimmer"></div>
           </div>
-          <div class="flex items-center gap-3">
-            <div class="w-12 h-12 rounded-xl skeleton-shimmer shrink-0"></div>
+          <div class="flex items-center gap-3.5">
+            <div class="w-14 h-14 rounded-lg skeleton-shimmer shrink-0"></div>
             <div class="flex-1 space-y-2">
-              <div class="w-4/5 h-4 rounded-md skeleton-shimmer"></div>
-              <div class="w-2/5 h-3 rounded-md skeleton-shimmer"></div>
+              <div class="w-4/5 h-4 rounded-sm skeleton-shimmer"></div>
+              <div class="w-2/5 h-3 rounded-sm skeleton-shimmer"></div>
             </div>
           </div>
-          <div class="w-full h-10 rounded-xl skeleton-shimmer"></div>
-          <div class="w-full h-9 rounded-xl skeleton-shimmer"></div>
+          <div class="w-full h-10 rounded-lg skeleton-shimmer"></div>
+          <div class="w-full h-9 rounded-lg skeleton-shimmer"></div>
         </div>
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 hidden xl:block">
+        <div class="bg-surface rounded-xl border border-hairline p-4 space-y-3.5 hidden xl:block">
           <div class="flex justify-between items-center">
-            <div class="w-20 h-6 rounded-full skeleton-shimmer"></div>
-            <div class="w-16 h-4 rounded-md skeleton-shimmer"></div>
+            <div class="w-20 h-4 rounded-sm skeleton-shimmer"></div>
+            <div class="w-16 h-4 rounded-sm skeleton-shimmer"></div>
           </div>
-          <div class="flex items-center gap-3">
-            <div class="w-12 h-12 rounded-xl skeleton-shimmer shrink-0"></div>
+          <div class="flex items-center gap-3.5">
+            <div class="w-14 h-14 rounded-lg skeleton-shimmer shrink-0"></div>
             <div class="flex-1 space-y-2">
-              <div class="w-3/5 h-4 rounded-md skeleton-shimmer"></div>
-              <div class="w-1/2 h-3 rounded-md skeleton-shimmer"></div>
+              <div class="w-3/5 h-4 rounded-sm skeleton-shimmer"></div>
+              <div class="w-1/2 h-3 rounded-sm skeleton-shimmer"></div>
             </div>
           </div>
-          <div class="w-full h-10 rounded-xl skeleton-shimmer"></div>
-          <div class="w-full h-9 rounded-xl skeleton-shimmer"></div>
+          <div class="w-full h-10 rounded-lg skeleton-shimmer"></div>
+          <div class="w-full h-9 rounded-lg skeleton-shimmer"></div>
         </div>
       </div>
     </div>
 
-    <!-- 3D. 曲カード一覧（グリッド表示） -->
+    <!-- 3C. レコードスリーブ・グリッド一覧 -->
     <section id="songs-section">
-      <div id="songs-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+      <div id="songs-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
         <!-- JSで曲カードをレンダリング -->
       </div>
 
       <!-- 空状態 -->
-      <div id="empty-state" class="hidden bg-white rounded-2xl border border-slate-200 p-12 text-center space-y-3">
-        <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <div id="empty-state" class="hidden bg-surface rounded-xl border border-hairline p-14 text-center space-y-3">
+        <div class="w-11 h-11 rounded-full bg-surfaceSubtle text-inkMuted flex items-center justify-center mx-auto">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
           </svg>
         </div>
-        <h3 class="text-base font-extrabold text-slateDark">表示できる曲がありません</h3>
-        <p class="text-xs text-slate-500 max-w-md mx-auto">
-          フィルタ条件を変更するか、右上の「＋ 曲を追加 / Slack取込」ボタンからおすすめ曲を投稿してみてください。
+        <h3 class="text-base font-extrabold text-ink">該当するトラックがありません</h3>
+        <p class="text-xs text-inkMuted max-w-md mx-auto">
+          絞り込み条件をリセットするか、右上の「曲を追加」から新しいおすすめ曲をアーカイブしてください。
         </p>
-        <button onclick="resetFilters()" class="mt-2 px-4 py-2 rounded-xl bg-accentYellow text-slateDark text-xs font-extrabold cursor-pointer">
-          フィルタをリセット
+        <button onclick="resetFilters()" class="mt-2 px-4 py-2 rounded-lg bg-ink text-paper text-xs font-bold cursor-pointer">
+          絞り込みを解除
         </button>
       </div>
     </section>
   </main>
 
   <!-- ==================== 4. 連続視聴ミニプレイヤー（画面下部固定） ==================== -->
-  <div id="sequential-bar" class="hidden seq-bar-shell fixed bottom-0 inset-x-0 z-40 bg-slateDark text-white border-t border-slate-700 shadow-2xl">
+  <div id="sequential-bar" class="hidden seq-bar-shell fixed bottom-0 inset-x-0 z-40 bg-ink text-paper border-t border-white/10 shadow-2xl">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
       <div id="seq-track-info" class="flex items-center gap-3 w-full sm:w-auto min-w-0">
-        <span id="seq-index-badge" class="px-2.5 py-1 rounded-lg bg-accentYellow text-slateDark font-extrabold text-xs shrink-0">
-          1 / 8
+        <span id="seq-index-badge" class="font-mono px-2.5 py-1 rounded-md bg-vermilion text-white font-bold text-xs shrink-0">
+          01 / 09
         </span>
-        <div id="seq-artwork-wrap" class="w-10 h-10 rounded-lg overflow-hidden bg-slate-800 shrink-0 flex items-center justify-center">
-          <svg class="w-5 h-5 text-accentYellow" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <div id="seq-artwork-wrap" class="w-10 h-10 rounded-lg overflow-hidden bg-white/10 shrink-0 flex items-center justify-center">
+          <svg class="w-5 h-5 text-paper/70" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
           </svg>
         </div>
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-2">
             <p id="seq-title" class="text-sm font-extrabold truncate">曲名</p>
-            <span id="seq-member" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 shrink-0">メンバー</span>
+            <span id="seq-member" class="text-[11px] px-2 py-0.5 rounded-sm bg-white/10 text-paper/80 shrink-0">メンバー</span>
           </div>
-          <p id="seq-artist" class="text-xs text-slate-400 truncate">アーティスト名</p>
+          <p id="seq-artist" class="text-xs text-paper/60 truncate">アーティスト名</p>
         </div>
       </div>
 
       <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
         <button onclick="prevSequentialSong()" title="前の曲"
-          class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 transition cursor-pointer">
+          class="p-2 rounded-lg bg-white/10 hover:bg-white/15 text-paper transition cursor-pointer">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
           </svg>
         </button>
 
         <a id="seq-open-btn" href="#" target="_blank" rel="noopener noreferrer" onclick="markCurrentSeqListened()"
-          class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-accentYellow hover:bg-accentYellowHover text-slateDark font-extrabold text-xs sm:text-sm transition">
-          <span id="seq-open-text">Spotify で開く</span>
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-paper hover:bg-surfaceSubtle text-ink font-extrabold text-xs sm:text-sm transition">
+          <span id="seq-open-text">Spotify で聴く</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
           </svg>
         </a>
 
         <button onclick="nextSequentialSong()"
-          class="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold transition cursor-pointer">
+          class="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-white/10 hover:bg-white/15 text-paper text-xs font-bold transition cursor-pointer">
           <span>次の曲</span>
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
@@ -505,7 +496,7 @@
         </button>
 
         <button onclick="closeSequentialSession()" title="閉じる"
-          class="p-2 rounded-xl text-slate-400 hover:text-white transition cursor-pointer">
+          class="p-2 rounded-lg text-paper/50 hover:text-paper transition cursor-pointer">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
           </svg>
@@ -515,19 +506,19 @@
   </div>
 
   <!-- ==================== 5. モーダル：曲の追加（URL自動入力）・編集・Slack一括取込 ==================== -->
-  <div id="add-modal" class="hidden modal-backdrop fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="modal-panel bg-white rounded-t-3xl sm:rounded-2xl border border-slate-200 max-w-2xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+  <div id="add-modal" class="hidden modal-backdrop fixed inset-0 z-50 bg-ink/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="modal-panel bg-surface rounded-t-3xl sm:rounded-2xl border border-hairline max-w-2xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
       <!-- モバイル用ボトムシートハンドル -->
       <div class="sm:hidden pt-2.5 pb-1 flex justify-center">
-        <span class="w-10 h-1 rounded-full bg-slate-300"></span>
+        <span class="w-10 h-1 rounded-full bg-hairline"></span>
       </div>
       <!-- ヘッダー -->
-      <div class="px-6 py-3.5 sm:py-4 border-b border-slate-200 flex items-center justify-between">
+      <div class="px-6 py-4 border-b border-hairline flex items-center justify-between">
         <div>
-          <h3 id="add-modal-title" class="text-base sm:text-lg font-extrabold text-slateDark">おすすめ曲を追加</h3>
-          <p id="add-modal-subtitle" class="text-xs text-slate-500">URLを貼り付けると曲名・アーティストが自動入力されます</p>
+          <h3 id="add-modal-title" class="text-base sm:text-lg font-extrabold tracking-tight text-ink">おすすめ曲を追加</h3>
+          <p id="add-modal-subtitle" class="text-xs text-inkMuted">URLを貼り付けると曲名・アーティストが自動入力されます</p>
         </div>
-        <button onclick="closeModal('add-modal')" class="p-2 rounded-xl hover:bg-slate-100 text-slate-500 cursor-pointer">
+        <button onclick="closeModal('add-modal')" class="p-2 rounded-lg hover:bg-surfaceSubtle text-inkMuted cursor-pointer">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
           </svg>
@@ -535,13 +526,13 @@
       </div>
 
       <!-- タブ切り替え（新規追加時のみ表示） -->
-      <div id="add-modal-tabs" class="px-6 pt-3 bg-slate-50 border-b border-slate-200 flex gap-2">
+      <div id="add-modal-tabs" class="px-6 pt-3 bg-paper border-b border-hairline flex gap-2">
         <button id="tab-btn-single" onclick="switchAddTab('single')"
-          class="px-4 py-2 rounded-t-xl text-xs sm:text-sm font-extrabold border-t border-x border-slate-200 bg-white text-slateDark -mb-px cursor-pointer">
+          class="px-4 py-2 rounded-t-lg text-xs sm:text-sm font-extrabold border-t border-x border-hairline bg-surface text-ink -mb-px cursor-pointer">
           1曲ずつ追加（URL自動入力）
         </button>
         <button id="tab-btn-slack" onclick="switchAddTab('slack')"
-          class="px-4 py-2 rounded-t-xl text-xs sm:text-sm font-bold text-slate-500 hover:text-slateDark cursor-pointer">
+          class="px-4 py-2 rounded-t-lg text-xs sm:text-sm font-bold text-inkMuted hover:text-ink cursor-pointer">
           Slackから一括コピペ取込
         </button>
       </div>
@@ -551,76 +542,76 @@
         <!-- タブ1：1曲追加 / 編集フォーム -->
         <div id="panel-single" class="space-y-4">
           <!-- URL自動入力ボックス -->
-          <div class="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-2">
+          <div class="p-3.5 rounded-xl bg-paper border border-hairline space-y-2">
             <div class="flex items-center justify-between">
-              <label for="single-url-input" class="text-xs font-extrabold text-slateDark flex items-center gap-1.5">
-                <span>🔗 音楽URLを貼り付け（Spotify / Apple Music / YouTube / LINE MUSIC）</span>
+              <label for="single-url-input" class="text-xs font-extrabold text-ink flex items-center gap-1.5">
+                <span>音楽URLを貼り付け（Spotify / Apple Music / YouTube / LINE MUSIC）</span>
               </label>
-              <span id="autofill-status-badge" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full bg-white text-slate-600 border border-slate-200">
+              <span id="autofill-status-badge" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-md bg-surface text-inkMuted border border-hairline">
                 取得中...
               </span>
             </div>
             <div class="flex gap-2">
               <input id="single-url-input" type="url" placeholder="https://open.spotify.com/... や https://youtu.be/... を貼り付け"
-                class="flex-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-accentYellow">
+                class="flex-1 rounded-lg border border-hairline bg-surface px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:border-ink">
               <button type="button" onclick="triggerManualUrlAutofill()"
-                class="px-3.5 py-2.5 rounded-xl bg-slateDark hover:bg-slate-800 text-white text-xs font-extrabold whitespace-nowrap transition cursor-pointer shrink-0">
-                ✨ 自動取得
+                class="px-3.5 py-2.5 rounded-lg bg-ink hover:bg-ink/88 text-paper text-xs font-bold whitespace-nowrap cursor-pointer shrink-0">
+                自動取得
               </button>
             </div>
-            <p class="text-[11px] text-slate-600">
+            <p class="text-[11px] text-inkMuted">
               URLを貼り付けると下の「曲名」「アーティスト名」が自動で埋まります（取得できないサイトの場合はそのまま手入力できます）。
             </p>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-bold text-slateDark mb-1">投稿者（メンバー選択） <span class="text-red-500">*</span></label>
+              <label class="block text-xs font-bold text-ink mb-1">投稿者（メンバー選択） <span class="text-vermilion">*</span></label>
               <select id="single-member-select" onchange="handleMemberSelectChange()"
-                class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-bold text-slateDark focus:outline-none focus:ring-2 focus:ring-accentYellow">
+                class="w-full rounded-lg border border-hairline bg-surface px-3 py-2.5 text-sm font-bold text-ink focus:outline-none focus:border-ink">
               </select>
             </div>
             <div id="single-custom-member-wrap" class="hidden">
-              <label class="block text-xs font-bold text-slateDark mb-1">投稿者名（自由入力）</label>
+              <label class="block text-xs font-bold text-ink mb-1">投稿者名（自由入力）</label>
               <input id="single-custom-member-input" type="text" placeholder="例：田中 太郎"
-                class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-accentYellow">
+                class="w-full rounded-lg border border-hairline bg-surface px-3 py-2.5 text-sm text-ink focus:outline-none focus:border-ink">
             </div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-bold text-slateDark mb-1">曲名 <span class="text-red-500">*</span></label>
+              <label class="block text-xs font-bold text-ink mb-1">曲名 <span class="text-vermilion">*</span></label>
               <input id="single-title-input" type="text" placeholder="URLから自動入力 or 手入力"
-                class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-accentYellow">
+                class="w-full rounded-lg border border-hairline bg-surface px-3.5 py-2.5 text-sm font-medium text-ink focus:outline-none focus:border-ink">
             </div>
             <div>
-              <label class="block text-xs font-bold text-slateDark mb-1">アーティスト名 <span class="text-red-500">*</span></label>
+              <label class="block text-xs font-bold text-ink mb-1">アーティスト名 <span class="text-vermilion">*</span></label>
               <input id="single-artist-input" type="text" placeholder="例：Vaundy / =LOVE"
-                class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-accentYellow">
+                class="w-full rounded-lg border border-hairline bg-surface px-3.5 py-2.5 text-sm font-medium text-ink focus:outline-none focus:border-ink">
             </div>
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-slateDark mb-1">おすすめコメント（任意）</label>
+            <label class="block text-xs font-bold text-ink mb-1">おすすめコメント（任意）</label>
             <input id="single-comment-input" type="text" placeholder="例：サビの転調が最高なのでぜひ聴いてほしい！"
-              class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-accentYellow">
+              class="w-full rounded-lg border border-hairline bg-surface px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:border-ink">
           </div>
 
           <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
             <!-- 編集モード時のみ表示される削除ボタン -->
             <div id="edit-delete-wrap" class="hidden">
               <button id="delete-song-btn" type="button" onclick="handleDeleteSongClick()"
-                class="px-3.5 py-2.5 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-xs sm:text-sm font-bold transition cursor-pointer">
+                class="px-3.5 py-2.5 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-xs sm:text-sm font-bold cursor-pointer">
                 この曲を削除
               </button>
             </div>
 
             <div class="flex items-center gap-2 ml-auto">
-              <button onclick="closeModal('add-modal')" class="px-4 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-50 cursor-pointer">
+              <button onclick="closeModal('add-modal')" class="px-4 py-2.5 rounded-lg border border-hairline text-xs sm:text-sm font-bold text-inkMuted hover:bg-surfaceSubtle cursor-pointer">
                 キャンセル
               </button>
               <button id="single-submit-btn" onclick="submitSingleSong()"
-                class="px-5 py-2.5 rounded-xl bg-accentYellow hover:bg-accentYellowHover text-slateDark text-xs sm:text-sm font-extrabold shadow-xs cursor-pointer">
+                class="px-5 py-2.5 rounded-lg bg-vermilion hover:bg-vermilionHover text-white text-xs sm:text-sm font-bold shadow-xs cursor-pointer">
                 追加して保存する
               </button>
             </div>
@@ -630,17 +621,17 @@
         <!-- タブ2：Slackから一括コピペ取り込み -->
         <div id="panel-slack" class="hidden space-y-4">
           <div class="space-y-2">
-            <label for="slack-paste-textarea" class="block text-xs font-bold text-slateDark">
+            <label for="slack-paste-textarea" class="block text-xs font-bold text-ink">
               Slackのチャンネル画面をドラッグ＆コピーしてそのまま貼り付けてください
             </label>
             <textarea id="slack-paste-textarea" rows="5"
               placeholder="例：&#10;山田太郎  14:20&#10;今週のおすすめです！サビが最高 https://youtu.be/mLW35YMzELE&#10;佐藤花子  14:25&#10;作業用BGMにぜひ https://open.spotify.com/track/..."
-              class="w-full rounded-xl border border-slate-200 p-3 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-accentYellow"></textarea>
+              class="w-full rounded-lg border border-hairline bg-surface p-3 text-xs sm:text-sm text-ink focus:outline-none focus:border-ink"></textarea>
             <div class="flex items-center justify-between gap-2">
-              <p class="text-[11px] text-slate-500">URL・投稿者名・コメントを自動抽出し、曲名とアーティストも自動取得します。</p>
+              <p class="text-[11px] text-inkMuted">URL・投稿者名・コメントを自動抽出し、曲名とアーティストも自動取得します。</p>
               <button type="button" onclick="parseSlackTextPreview()"
-                class="px-4 py-2 rounded-xl bg-slateDark hover:bg-slate-800 text-white text-xs font-extrabold cursor-pointer shrink-0">
-                解析して曲情報を自動取得
+                class="px-4 py-2 rounded-lg bg-ink hover:bg-ink/88 text-paper text-xs font-bold cursor-pointer shrink-0">
+                解析して自動取得
               </button>
             </div>
           </div>
@@ -648,18 +639,18 @@
           <!-- 解析プレビューリスト -->
           <div id="slack-preview-container" class="hidden space-y-2.5">
             <div class="flex items-center justify-between">
-              <span id="slack-preview-count" class="text-xs font-extrabold text-slateDark">検出された曲: 0件</span>
-              <span class="text-[11px] text-slate-500">※必要に応じて曲名・投稿者名を修正できます</span>
+              <span id="slack-preview-count" class="text-xs font-extrabold text-ink">検出された曲: 0件</span>
+              <span class="text-[11px] text-inkMuted">※必要に応じて曲名・投稿者名を修正できます</span>
             </div>
             <div id="slack-preview-list" class="space-y-2.5 max-h-60 overflow-y-auto pr-1"></div>
           </div>
 
-          <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
-            <button onclick="closeModal('add-modal')" class="px-4 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-50 cursor-pointer">
+          <div class="flex justify-end gap-2 pt-2 border-t border-hairline">
+            <button onclick="closeModal('add-modal')" class="px-4 py-2.5 rounded-lg border border-hairline text-xs sm:text-sm font-bold text-inkMuted hover:bg-surfaceSubtle cursor-pointer">
               キャンセル
             </button>
             <button id="slack-batch-submit-btn" onclick="submitSlackBatchSongs()" disabled
-              class="px-5 py-2.5 rounded-xl bg-accentYellow hover:bg-accentYellowHover disabled:opacity-40 text-slateDark text-xs sm:text-sm font-extrabold shadow-xs cursor-pointer">
+              class="px-5 py-2.5 rounded-lg bg-vermilion hover:bg-vermilionHover disabled:opacity-40 text-white text-xs sm:text-sm font-bold shadow-xs cursor-pointer">
               まとめて保存する
             </button>
           </div>
@@ -669,17 +660,17 @@
   </div>
 
   <!-- ==================== 6. モーダル：プレイリスト出力 ==================== -->
-  <div id="playlist-modal" class="hidden modal-backdrop fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="modal-panel bg-white rounded-t-3xl sm:rounded-2xl border border-slate-200 max-w-xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+  <div id="playlist-modal" class="hidden modal-backdrop fixed inset-0 z-50 bg-ink/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="modal-panel bg-surface rounded-t-3xl sm:rounded-2xl border border-hairline max-w-xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
       <div class="sm:hidden pt-2.5 pb-1 flex justify-center">
-        <span class="w-10 h-1 rounded-full bg-slate-300"></span>
+        <span class="w-10 h-1 rounded-full bg-hairline"></span>
       </div>
-      <div class="px-6 py-3.5 sm:py-4 border-b border-slate-200 flex items-center justify-between">
+      <div class="px-6 py-4 border-b border-hairline flex items-center justify-between">
         <div>
-          <h3 class="text-base sm:text-lg font-extrabold text-slateDark">各アプリ用プレイリスト出力</h3>
-          <p id="playlist-modal-desc" class="text-xs text-slate-500">現在表示中の曲をまとめてプレイリスト化します</p>
+          <h3 class="text-base sm:text-lg font-extrabold tracking-tight text-ink">各アプリ用プレイリスト出力</h3>
+          <p id="playlist-modal-desc" class="text-xs text-inkMuted">現在表示中の曲をまとめてプレイリスト化します</p>
         </div>
-        <button onclick="closeModal('playlist-modal')" class="p-2 rounded-xl hover:bg-slate-100 text-slate-500 cursor-pointer">
+        <button onclick="closeModal('playlist-modal')" class="p-2 rounded-lg hover:bg-surfaceSubtle text-inkMuted cursor-pointer">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
           </svg>
@@ -688,47 +679,47 @@
 
       <div class="p-6 overflow-y-auto space-y-5">
         <!-- YouTube 即席プレイリスト -->
-        <div class="p-4 rounded-2xl border border-red-200 bg-red-50/50 space-y-2.5">
+        <div class="p-4 rounded-xl border border-hairline bg-paper space-y-2.5">
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-2">
-              <span class="w-3 h-3 rounded-full bg-[#FF0000]"></span>
-              <h4 class="text-sm font-extrabold text-slateDark">YouTube 即席プレイリストを開く</h4>
+              <span class="w-2.5 h-2.5 rounded-full bg-[#FF0000]"></span>
+              <h4 class="text-sm font-extrabold text-ink">YouTube 即席プレイリストを開く</h4>
             </div>
-            <span id="yt-playlist-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-700">
+            <span id="yt-playlist-badge" class="font-mono text-[11px] font-bold px-2 py-0.5 rounded-md bg-surface border border-hairline text-inkMuted">
               動画ID抽出
             </span>
           </div>
-          <p class="text-xs text-slate-600">
+          <p class="text-xs text-inkMuted">
             ログイン不要で、YouTube動画IDが含まれる曲を連続再生するプレイリストURLを新しいタブで開きます。
           </p>
           <a id="yt-playlist-open-link" href="#" target="_blank" rel="noopener noreferrer"
-            class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#FF0000] hover:bg-red-700 text-white text-xs sm:text-sm font-extrabold transition">
+            class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#FF0000] hover:bg-red-700 text-white text-xs sm:text-sm font-bold">
             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
             <span>YouTube 即席プレイリストを開く</span>
           </a>
         </div>
 
         <!-- TuneMyMusic / Soundiiz 用テキストコピー -->
-        <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-3">
+        <div class="p-4 rounded-xl border border-hairline bg-paper space-y-3">
           <div class="flex items-center justify-between">
-            <h4 class="text-sm font-extrabold text-slateDark">TuneMyMusic / Soundiiz 用テキストをコピー</h4>
-            <span class="text-[11px] font-bold text-slate-500">Spotify / Apple Music向け</span>
+            <h4 class="text-sm font-extrabold text-ink">TuneMyMusic / Soundiiz 用テキスト</h4>
+            <span class="text-[11px] font-medium text-inkMuted">Spotify / Apple Music向け</span>
           </div>
-          <p class="text-xs text-slate-600">
+          <p class="text-xs text-inkMuted">
             「曲名 - アーティスト名」のリストをコピーして変換サービスに貼り付けると、お好きなサブスクに一括インポートできます。
           </p>
           <textarea id="playlist-export-textarea" readonly rows="5"
-            class="w-full rounded-xl border border-slate-200 bg-white p-3 text-xs font-mono text-slate-700 focus:outline-none"></textarea>
+            class="w-full rounded-lg border border-hairline bg-surface p-3 text-xs font-mono text-ink focus:outline-none"></textarea>
           <div class="flex flex-wrap gap-2">
             <button onclick="copyPlaylistExportText()"
-              class="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-slateDark hover:bg-slate-800 text-white text-xs font-extrabold transition cursor-pointer">
+              class="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-ink hover:bg-ink/88 text-paper text-xs font-bold cursor-pointer">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 01-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 011.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 00-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 01-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 00-3.375-3.375h-1.5a1.125 1.125 0 01-1.125-1.125v-1.5a3.375 3.375 0 00-3.375-3.375H9.75" />
               </svg>
-              <span>TuneMyMusic / Soundiiz 用テキストをコピー</span>
+              <span>テキストをコピー</span>
             </button>
             <a href="https://www.tunemymusic.com/ja/transfer" target="_blank" rel="noopener noreferrer"
-              class="inline-flex items-center justify-center gap-1 px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-xs font-bold text-slateDark">
+              class="inline-flex items-center justify-center gap-1 px-3.5 py-2.5 rounded-lg bg-surface hover:bg-surfaceSubtle border border-hairline text-xs font-bold text-ink">
               <span>TuneMyMusicを開く</span>
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
@@ -740,18 +731,18 @@
     </div>
   </div>
 
-  <!-- ==================== 7. モーダル：GAS連携設定 & 8人メンバー編集 ==================== -->
-  <div id="settings-modal" class="hidden modal-backdrop fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="modal-panel bg-white rounded-t-3xl sm:rounded-2xl border border-slate-200 max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+  <!-- ==================== 7. モーダル：GAS連携設定 & 9人メンバー編集 ==================== -->
+  <div id="settings-modal" class="hidden modal-backdrop fixed inset-0 z-50 bg-ink/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="modal-panel bg-surface rounded-t-3xl sm:rounded-2xl border border-hairline max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
       <div class="sm:hidden pt-2.5 pb-1 flex justify-center">
-        <span class="w-10 h-1 rounded-full bg-slate-300"></span>
+        <span class="w-10 h-1 rounded-full bg-hairline"></span>
       </div>
-      <div class="px-6 py-3.5 sm:py-4 border-b border-slate-200 flex items-center justify-between">
+      <div class="px-6 py-4 border-b border-hairline flex items-center justify-between">
         <div>
-          <h3 class="text-base sm:text-lg font-extrabold text-slateDark">GAS連携・ゼミメンバー設定</h3>
-          <p class="text-xs text-slate-500">スプレッドシートとの同期設定や8人の表示名をカスタマイズできます</p>
+          <h3 class="text-base sm:text-lg font-extrabold tracking-tight text-ink">GAS連携・ゼミメンバー設定（9人）</h3>
+          <p class="text-xs text-inkMuted">スプレッドシートとの同期設定や先生を含めた9人の表示名を編集できます</p>
         </div>
-        <button onclick="closeModal('settings-modal')" class="p-2 rounded-xl hover:bg-slate-100 text-slate-500 cursor-pointer">
+        <button onclick="closeModal('settings-modal')" class="p-2 rounded-lg hover:bg-surfaceSubtle text-inkMuted cursor-pointer">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
           </svg>
@@ -762,19 +753,19 @@
         <!-- 1. GAS WebアプリURL設定 -->
         <div class="space-y-3">
           <div class="flex items-center justify-between">
-            <label for="gas-url-input" class="text-sm font-extrabold text-slateDark">
+            <label for="gas-url-input" class="text-sm font-extrabold text-ink">
               1. Google Apps Script (GAS) WebアプリURL
             </label>
-            <span id="gas-conn-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">未設定</span>
+            <span id="gas-conn-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-surfaceSubtle text-inkMuted">未設定</span>
           </div>
-          <p class="text-xs text-slate-500">
-            デプロイしたGASのURL（<code class="bg-slate-100 px-1 rounded">https://script.google.com/macros/s/.../exec</code>）を貼り付けて保存してください。
+          <p class="text-xs text-inkMuted">
+            デプロイしたGASのURL（<code class="bg-surfaceSubtle px-1 rounded font-mono">https://script.google.com/macros/s/.../exec</code>）を貼り付けて保存してください。
           </p>
           <div class="flex flex-col sm:flex-row gap-2">
             <input id="gas-url-input" type="url" placeholder="https://script.google.com/macros/s/xxxxx/exec"
-              class="flex-1 rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-accentYellow">
+              class="flex-1 rounded-lg border border-hairline bg-paper px-3.5 py-2.5 text-xs sm:text-sm text-ink focus:outline-none focus:border-ink">
             <button onclick="saveGasUrlSettings()"
-              class="px-4 py-2.5 rounded-xl bg-accentYellow hover:bg-accentYellowHover text-slateDark text-xs sm:text-sm font-extrabold whitespace-nowrap cursor-pointer">
+              class="px-4 py-2.5 rounded-lg bg-vermilion hover:bg-vermilionHover text-white text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer">
               保存して接続
             </button>
           </div>
@@ -782,36 +773,36 @@
           <!-- メンバー共有用リンクコピーボタン -->
           <div class="pt-1 flex flex-wrap items-center gap-2">
             <button onclick="copyShareableUrlWithGas()"
-              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slateDark hover:bg-slate-800 text-white text-xs font-extrabold transition cursor-pointer">
-              <svg class="w-4 h-4 text-accentYellow" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-ink hover:bg-ink/88 text-paper text-xs font-bold cursor-pointer">
+              <svg class="w-4 h-4 text-vermilion" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M7.217 10.907a2.25 2.25 0 100 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186l9.566-5.314m-9.566 7.5l9.566 5.314m0 0a2.25 2.25 0 103.935 2.186 2.25 2.25 0 00-3.935-2.186zm0-12.814a2.25 2.25 0 103.933-2.185 2.25 2.25 0 00-3.933 2.185z" />
               </svg>
               <span>メンバー共有用リンクをコピー（GAS URL込み）</span>
             </button>
             <button onclick="clearGasUrl()"
-              class="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-500 cursor-pointer">
+              class="px-3 py-2 rounded-lg border border-hairline hover:bg-surfaceSubtle text-xs font-bold text-inkMuted cursor-pointer">
               連携解除（ローカルモードに戻す）
             </button>
           </div>
         </div>
 
-        <hr class="border-slate-200">
+        <hr class="border-hairline">
 
-        <!-- 2. 8人メンバー名の編集 -->
+        <!-- 2. 9人メンバー名の編集 -->
         <div class="space-y-3">
           <div>
-            <h4 class="text-sm font-extrabold text-slateDark">2. ゼミメンバー8人の名前設定</h4>
-            <p class="text-xs text-slate-500">
-              ここに入力した8人の名前をもとに「今週の提出状況」やフィルタボタンが表示されます。（スプレッドシート上の投稿者名も自動統合されます）
+            <h4 class="text-sm font-extrabold text-ink">2. ゼミメンバー9人の名前設定（先生含む）</h4>
+            <p class="text-xs text-inkMuted">
+              ここに入力した9人の名前をもとに「今週の提出状況」やフィルタが表示されます。（スプレッドシート上の投稿者名も自動統合されます）
             </p>
           </div>
-          <div id="members-edit-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <!-- JSで8人分の入力欄を生成 -->
+          <div id="members-edit-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <!-- JSで9人分の入力欄を生成 -->
           </div>
           <div class="flex justify-end pt-2">
             <button onclick="saveMembersList()"
-              class="px-5 py-2.5 rounded-xl bg-slateDark hover:bg-slate-800 text-white text-xs sm:text-sm font-extrabold cursor-pointer">
-              メンバー名を保存
+              class="px-5 py-2.5 rounded-lg bg-ink hover:bg-ink/88 text-paper text-xs sm:text-sm font-bold cursor-pointer">
+              9人分の名前を保存
             </button>
           </div>
         </div>
@@ -837,8 +828,6 @@
         label: 'Spotify',
         shortLabel: 'Spotify',
         color: '#1DB954',
-        btnClass: 'bg-[#1DB954] hover:bg-[#1aa34a] text-white',
-        badgeClass: 'bg-[#1DB954]/10 text-[#15803D] border-[#1DB954]/30',
         searchUrl: (q) => `https://open.spotify.com/search/${encodeURIComponent(q)}`
       },
       appleMusic: {
@@ -846,8 +835,6 @@
         label: 'Apple Music',
         shortLabel: 'Apple',
         color: '#FA243C',
-        btnClass: 'bg-[#FA243C] hover:bg-[#e11d34] text-white',
-        badgeClass: 'bg-[#FA243C]/10 text-[#BE123C] border-[#FA243C]/30',
         searchUrl: (q) => `https://music.apple.com/jp/search?term=${encodeURIComponent(q)}`
       },
       youtubeMusic: {
@@ -855,8 +842,6 @@
         label: 'YouTube Music',
         shortLabel: 'YT Music',
         color: '#FF0000',
-        btnClass: 'bg-[#FF0000] hover:bg-[#dc0000] text-white',
-        badgeClass: 'bg-[#FF0000]/10 text-[#B91C1C] border-[#FF0000]/30',
         searchUrl: (q) => `https://music.youtube.com/search?q=${encodeURIComponent(q)}`
       },
       youtube: {
@@ -864,8 +849,6 @@
         label: 'YouTube',
         shortLabel: 'YouTube',
         color: '#E11D48',
-        btnClass: 'bg-[#E11D48] hover:bg-[#be123c] text-white',
-        badgeClass: 'bg-[#E11D48]/10 text-[#9F1239] border-[#E11D48]/30',
         searchUrl: (q) => `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`
       },
       lineMusic: {
@@ -873,8 +856,6 @@
         label: 'LINE MUSIC',
         shortLabel: 'LINE',
         color: '#06C755',
-        btnClass: 'bg-[#06C755] hover:bg-[#05b04b] text-white',
-        badgeClass: 'bg-[#06C755]/10 text-[#047857] border-[#06C755]/30',
         searchUrl: (q) => `https://music.line.me/webapp/search/tracks?query=${encodeURIComponent(q)}`
       },
       amazonMusic: {
@@ -882,8 +863,6 @@
         label: 'Amazon Music',
         shortLabel: 'Amazon',
         color: '#00A8E1',
-        btnClass: 'bg-[#00A8E1] hover:bg-[#0092c4] text-white',
-        badgeClass: 'bg-[#00A8E1]/10 text-[#0369A1] border-[#00A8E1]/30',
         searchUrl: (q) => `https://music.amazon.co.jp/search/${encodeURIComponent(q)}`
       }
     };
@@ -897,9 +876,11 @@
       LOCAL_SONGS: 'zemi_tune_local_songs_simple_v1'
     };
 
+    const TOTAL_MEMBERS_COUNT = 9;
+
     const DEFAULT_MEMBERS = [
       'メンバー1', 'メンバー2', 'メンバー3', 'メンバー4',
-      'メンバー5', 'メンバー6', 'メンバー7', 'メンバー8'
+      'メンバー5', 'メンバー6', 'メンバー7', 'メンバー8', '先生'
     ];
 
     // アプリ全体の状態管理
@@ -959,7 +940,12 @@
       try {
         const savedMembers = JSON.parse(localStorage.getItem(STORAGE_KEYS.MEMBERS));
         if (Array.isArray(savedMembers) && savedMembers.length > 0) {
-          state.members = savedMembers;
+          // 以前の8人設定が保存されていた場合は9人目（先生）を補完
+          const merged = [...savedMembers];
+          while (merged.length < TOTAL_MEMBERS_COUNT) {
+            merged.push(DEFAULT_MEMBERS[merged.length] || `メンバー${merged.length + 1}`);
+          }
+          state.members = merged.slice(0, TOTAL_MEMBERS_COUNT);
         }
       } catch (e) {}
 
@@ -1024,7 +1010,7 @@
       const rect = originEl.getBoundingClientRect();
       const cx = rect.left + rect.width / 2;
       const cy = rect.top + rect.height / 2;
-      const colors = ['#10B981', '#FACC15', '#34D399', '#0F172A'];
+      const colors = ['#16A34A', '#D94E28', '#161615', '#34D399'];
 
       for (let i = 0; i < 8; i++) {
         const angle = (Math.PI * 2 * i) / 8;
@@ -1091,6 +1077,16 @@
         {
           id: 'demo-2',
           date: getDaysAgoYMD(1),
+          member: '先生',
+          title: 'Virtual Insanity',
+          artist: 'Jamiroquai',
+          url: 'https://www.youtube.com/watch?v=4JkIs37a2JE',
+          comment: '研究が行き詰まったときの気分転換に昔からよく聴いている一曲です。',
+          artwork: 'https://i.ytimg.com/vi/4JkIs37a2JE/hqdefault.jpg'
+        },
+        {
+          id: 'demo-3',
+          date: getDaysAgoYMD(2),
           member: 'メンバー2',
           title: 'ライラック',
           artist: 'Mrs. GREEN APPLE',
@@ -1099,34 +1095,14 @@
           artwork: ''
         },
         {
-          id: 'demo-3',
-          date: getDaysAgoYMD(2),
+          id: 'demo-4',
+          date: getDaysAgoYMD(3),
           member: 'メンバー3',
           title: 'Bling-Bang-Bang-Born',
           artist: 'Creepy Nuts',
           url: 'https://www.youtube.com/watch?v=mLW35YMzELE',
-          comment: '研究の眠気覚ましに最強。ビートの中毒性がすごい。',
+          comment: 'ゼミ前の眠気覚ましに最強。ビートの中毒性がすごい。',
           artwork: 'https://i.ytimg.com/vi/mLW35YMzELE/hqdefault.jpg'
-        },
-        {
-          id: 'demo-4',
-          date: getDaysAgoYMD(3),
-          member: 'メンバー4',
-          title: '晩餐歌',
-          artist: 'tuki.',
-          url: 'https://music.line.me/webapp/search/tracks?query=%E6%99%A9%E9%A4%90%E6%AD%8C%20tuki.',
-          comment: '冬の夜にひとりでお部屋で聴くと沁みる名曲…。',
-          artwork: ''
-        },
-        {
-          id: 'demo-5',
-          date: getDaysAgoYMD(10),
-          member: 'メンバー5',
-          title: '第ゼロ感',
-          artist: '10-FEET',
-          url: 'https://www.youtube.com/watch?v=EsJ-210_96k',
-          comment: 'ゼミ発表前の緊張を吹き飛ばすために聴いてます！',
-          artwork: 'https://i.ytimg.com/vi/EsJ-210_96k/hqdefault.jpg'
         }
       ];
     }
@@ -1252,7 +1228,7 @@
 
       badge.classList.remove('hidden');
       badge.textContent = '取得中...';
-      badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300';
+      badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-md bg-surfaceSubtle text-ink border border-hairline';
 
       const meta = await fetchMetadataFromMusicUrl(url);
 
@@ -1265,7 +1241,7 @@
         if (meta.artwork) state.currentArtwork = meta.artwork;
 
         badge.textContent = '✓ 自動入力完了';
-        badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300';
+        badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200';
 
         if (!meta.artist) {
           showToast('曲名を自動入力しました！アーティスト名を入力してください');
@@ -1275,7 +1251,7 @@
         }
       } else {
         badge.textContent = '手入力してください';
-        badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200';
+        badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-md bg-surface text-inkMuted border border-hairline';
         if (!silentIfEmpty) {
           showToast('このURLからは自動取得できないため、下の欄に曲名とアーティスト名を入力してください', 'error');
         }
@@ -1292,11 +1268,11 @@
       const slackBtn = document.getElementById('tab-btn-slack');
 
       if (isSingle) {
-        singleBtn.className = 'px-4 py-2 rounded-t-xl text-xs sm:text-sm font-extrabold border-t border-x border-slate-200 bg-white text-slateDark -mb-px cursor-pointer';
-        slackBtn.className = 'px-4 py-2 rounded-t-xl text-xs sm:text-sm font-bold text-slate-500 hover:text-slateDark cursor-pointer';
+        singleBtn.className = 'px-4 py-2 rounded-t-lg text-xs sm:text-sm font-extrabold border-t border-x border-hairline bg-surface text-ink -mb-px cursor-pointer';
+        slackBtn.className = 'px-4 py-2 rounded-t-lg text-xs sm:text-sm font-bold text-inkMuted hover:text-ink cursor-pointer';
       } else {
-        slackBtn.className = 'px-4 py-2 rounded-t-xl text-xs sm:text-sm font-extrabold border-t border-x border-slate-200 bg-white text-slateDark -mb-px cursor-pointer';
-        singleBtn.className = 'px-4 py-2 rounded-t-xl text-xs sm:text-sm font-bold text-slate-500 hover:text-slateDark cursor-pointer';
+        slackBtn.className = 'px-4 py-2 rounded-t-lg text-xs sm:text-sm font-extrabold border-t border-x border-hairline bg-surface text-ink -mb-px cursor-pointer';
+        singleBtn.className = 'px-4 py-2 rounded-t-lg text-xs sm:text-sm font-bold text-inkMuted hover:text-ink cursor-pointer';
       }
     }
 
@@ -1367,24 +1343,24 @@
       submitBtn.disabled = state.slackParsedItems.length === 0;
 
       listEl.innerHTML = state.slackParsedItems.map((item, idx) => `
-        <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-2 text-xs">
+        <div class="p-3 rounded-lg border border-hairline bg-paper space-y-2 text-xs">
           <div class="flex items-center justify-between gap-2">
-            <span class="font-extrabold text-slateDark">#${idx + 1}</span>
+            <span class="font-mono font-bold text-inkMuted">#${String(idx + 1).padStart(2, '0')}</span>
             <input type="text" value="${escapeAttr(item.member)}"
               onchange="state.slackParsedItems[${idx}].member = this.value"
               placeholder="投稿者名"
-              class="w-32 rounded-lg border border-slate-200 bg-white px-2 py-1 font-bold text-slateDark">
-            <span class="text-[11px] text-slate-400 truncate flex-1">${escapeHtml(item.url)}</span>
+              class="w-32 rounded-md border border-hairline bg-surface px-2 py-1 font-bold text-ink">
+            <span class="text-[11px] text-inkMuted truncate flex-1">${escapeHtml(item.url)}</span>
           </div>
           <div class="grid grid-cols-2 gap-2">
             <input type="text" value="${escapeAttr(item.title)}"
               onchange="state.slackParsedItems[${idx}].title = this.value"
               placeholder="曲名（必須）"
-              class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-bold text-slateDark">
+              class="rounded-md border border-hairline bg-surface px-2.5 py-1.5 font-bold text-ink">
             <input type="text" value="${escapeAttr(item.artist)}"
               onchange="state.slackParsedItems[${idx}].artist = this.value"
               placeholder="アーティスト名"
-              class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-slateDark">
+              class="rounded-md border border-hairline bg-surface px-2.5 py-1.5 text-ink">
           </div>
         </div>
       `).join('');
@@ -1550,7 +1526,7 @@
         state.songs.unshift(newSong);
         localStorage.setItem(STORAGE_KEYS.LOCAL_SONGS, JSON.stringify(state.songs));
         renderAll();
-        showToast('ブラウザに保存しました！（GASを設定すると全員と共有できます）');
+        showToast('端末に保存しました！（GASを設定すると全員と共有できます）');
         return true;
       }
 
@@ -1588,19 +1564,19 @@
       const banner = document.getElementById('demo-banner');
 
       if (status === 'synced') {
-        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
-        text.textContent = 'スプレッドシート同期中';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-600';
+        text.textContent = '同期済み';
         banner.classList.add('hidden');
       } else if (status === 'syncing') {
-        dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
-        text.textContent = '同期中...';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-vermilion animate-pulse';
+        text.textContent = '同期中';
       } else if (status === 'error') {
-        dot.className = 'w-2 h-2 rounded-full bg-red-500';
-        text.textContent = 'GAS接続エラー';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-red-600';
+        text.textContent = '接続エラー';
         banner.classList.remove('hidden');
       } else {
-        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
-        text.textContent = 'ローカル保存モード';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-500';
+        text.textContent = 'ローカル';
         banner.classList.remove('hidden');
       }
     }
@@ -1615,7 +1591,7 @@
       if (u.includes('youtube.com') || u.includes('youtu.be')) return APP_CONFIG.youtube;
       if (u.includes('music.line.me')) return APP_CONFIG.lineMusic;
       if (u.includes('music.amazon')) return APP_CONFIG.amazonMusic;
-      return { key: 'other', shortLabel: '共有リンク', color: '#64748B', badgeClass: 'bg-slate-100 text-slate-700 border-slate-200' };
+      return { key: 'other', shortLabel: '共有リンク', color: '#68645E' };
     }
 
     function resolveSongPlayUrl(song, appKey) {
@@ -1705,7 +1681,7 @@
       }
     }
 
-    // ==================== 6. 画面描画（UIレンダリング） ====================
+    // ==================== 6. 画面描画（Hallmark流レコードスリーブ設計） ====================
     function renderAll() {
       const filtered = getFilteredSongs();
       renderWeeklyProgress();
@@ -1721,16 +1697,16 @@
       if (state.filterMode === 'WEEK') {
         label = '今週（直近7日）';
       } else if (state.filterMode.startsWith('MEMBER:')) {
-        label = `${state.filterMode.slice('MEMBER:'.length)} の投稿`;
+        label = `${state.filterMode.slice('MEMBER:'.length)} の選曲`;
       }
-      el.textContent = `表示中: ${label} (${filteredSongs.length}曲)`;
+      el.textContent = `${label} · ${filteredSongs.length}曲`;
     }
 
     function renderWeeklyProgress() {
       const recentMembers = new Set(
         state.songs.filter(s => isWithinLast7Days(s.date)).map(s => s.member)
       );
-      const totalTarget = Math.max(state.members.length, 8);
+      const totalTarget = Math.max(state.members.length, TOTAL_MEMBERS_COUNT);
       const submittedCount = state.members.filter(m => recentMembers.has(m)).length;
       const pct = Math.min(100, Math.round((submittedCount / totalTarget) * 100));
 
@@ -1746,20 +1722,22 @@
         state.songs.filter(s => isWithinLast7Days(s.date)).map(s => s.member)
       );
 
-      const pillBase = 'px-3.5 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap transition cursor-pointer border shrink-0 inline-flex items-center gap-1.5';
-      const activeClass = 'bg-slateDark text-white border-slateDark shadow-2xs';
-      const inactiveClass = 'bg-slate-50 hover:bg-slate-100 text-slate-600 border-slate-200';
+      const pillBase = 'px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer border shrink-0 inline-flex items-center gap-1.5';
+      const activeClass = 'bg-ink text-paper border-ink';
+      const inactiveClass = 'bg-surface hover:bg-surfaceSubtle text-inkMuted hover:text-ink border-hairline';
 
       const weekCount = state.songs.filter(s => isWithinLast7Days(s.date)).length;
 
       let html = `
         <button onclick="setFilterMode('ALL')" class="${pillBase} ${state.filterMode === 'ALL' ? activeClass : inactiveClass}">
-          <span>すべて (${state.songs.length})</span>
+          <span>すべて</span>
+          <span class="font-mono text-[10px] opacity-70">${state.songs.length}</span>
         </button>
         <button onclick="setFilterMode('WEEK')" class="${pillBase} ${state.filterMode === 'WEEK' ? activeClass : inactiveClass}">
-          <span>今週 (${weekCount})</span>
+          <span>今週</span>
+          <span class="font-mono text-[10px] opacity-70">${weekCount}</span>
         </button>
-        <span class="h-4 w-px bg-slate-200 shrink-0 mx-0.5"></span>
+        <span class="h-4 w-px bg-hairline shrink-0 mx-1"></span>
       `;
 
       members.forEach(member => {
@@ -1770,9 +1748,9 @@
 
         html += `
           <button onclick="setFilterMode('${escapeAttr(modeKey)}')" class="${pillBase} ${isActive ? activeClass : inactiveClass}">
-            <span class="w-2 h-2 rounded-full ${hasSubmittedThisWeek ? 'bg-emerald-500' : 'bg-slate-300'}"></span>
+            <span class="w-1.5 h-1.5 rounded-full ${hasSubmittedThisWeek ? 'bg-emerald-500' : (isActive ? 'bg-paper/35' : 'bg-inkMuted/35')}"></span>
             <span>${escapeHtml(member)}</span>
-            <span class="text-[10px] opacity-75">(${count})</span>
+            <span class="font-mono text-[10px] opacity-65">${count}</span>
           </button>
         `;
       });
@@ -1800,100 +1778,102 @@
         const primaryUrl = resolveSongPlayUrl(song, myAppInfo.key);
         const ytId = extractYoutubeVideoId(song.url);
         const artworkUrl = song.artwork || (ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : '');
+        const trackNum = String(songs.length - idx).padStart(2, '0');
 
-        const subAppButtons = Object.values(APP_CONFIG)
+        // 視覚ノイズを抑えたインライン・テキストリンク列（他アプリ検索）
+        const otherAppsLinks = Object.values(APP_CONFIG)
           .filter(app => app.key !== myAppInfo.key)
           .map(app => {
             const url = resolveSongPlayUrl(song, app.key);
-            return `
-              <a href="${escapeAttr(url)}" target="_blank" rel="noopener noreferrer" onclick="markSongListened('${escapeAttr(song.id)}')"
-                class="px-2 py-1 rounded-lg text-[10px] font-bold border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 transition">
-                ${escapeHtml(app.shortLabel)}
-              </a>
-            `;
-          }).join('');
+            return `<a href="${escapeAttr(url)}" target="_blank" rel="noopener noreferrer" onclick="markSongListened('${escapeAttr(song.id)}')" class="hover:text-ink hover:underline underline-offset-2">${escapeHtml(app.shortLabel)}</a>`;
+          }).join('<span class="text-hairline mx-1">/</span>');
 
         return `
-          <article style="--stagger: ${Math.min(idx, 12)}" class="song-card-enter bg-white rounded-2xl border ${isListened ? 'border-emerald-200' : 'border-slate-200'} p-4 flex flex-col justify-between card-elevate">
+          <article style="--stagger: ${Math.min(idx, 12)}" class="song-card-enter sleeve-card rounded-xl p-4 flex flex-col justify-between ${isListened ? 'bg-paper/70' : ''}">
             <div>
-              <!-- 上部：投稿メンバーバッジ & 投稿日 & 編集ボタン -->
-              <div class="flex items-center justify-between gap-2 mb-3">
-                <button onclick="setFilterMode('MEMBER:${escapeAttr(song.member)}')"
-                  class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slateDark text-white text-xs font-extrabold hover:bg-slate-800 transition cursor-pointer">
-                  <span class="w-1.5 h-1.5 rounded-full bg-accentYellow"></span>
-                  <span>${escapeHtml(song.member)}</span>
-                </button>
+              <!-- 上部：カタログ番号・投稿メンバー・日付・編集アイコン -->
+              <div class="flex items-center justify-between gap-2 pb-3 mb-3.5 border-b border-hairline/75">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="font-mono text-[11px] font-bold text-inkMuted">#${trackNum}</span>
+                  <button onclick="setFilterMode('MEMBER:${escapeAttr(song.member)}')"
+                    class="text-xs font-extrabold text-ink hover:text-vermilion truncate cursor-pointer">
+                    ${escapeHtml(song.member)}
+                  </button>
+                  ${isRecent ? `<span class="w-1.5 h-1.5 rounded-full bg-vermilion shrink-0" title="今週の投稿"></span>` : ''}
+                </div>
 
-                <div class="flex items-center gap-1.5">
-                  ${isRecent ? `<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-extrabold">今週</span>` : ''}
-                  <span class="text-[11px] font-semibold text-slate-400">${escapeHtml(song.date)}</span>
+                <div class="flex items-center gap-1 shrink-0">
+                  <span class="font-mono text-[11px] text-inkMuted">${escapeHtml(song.date.slice(5))}</span>
                   <button onclick="openEditModal('${escapeAttr(song.id)}')" title="この曲を編集・削除"
-                    class="p-1.5 rounded-lg text-slate-400 hover:text-slateDark hover:bg-slate-100 transition cursor-pointer">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    class="p-1 rounded-md text-inkMuted hover:text-ink hover:bg-surfaceSubtle cursor-pointer">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" />
                     </svg>
                   </button>
                 </div>
               </div>
 
-              <!-- 中部：ジャケット画像・曲名・アーティスト名 + 共有元バッジ -->
-              <div class="flex items-start gap-3 mb-3">
+              <!-- 中部：レコードジャケット（またはバイナルスリーブ）＋ 曲名・アーティスト名 -->
+              <div class="flex items-start gap-3.5 mb-3.5">
                 ${artworkUrl
-                  ? `<img src="${escapeAttr(artworkUrl)}" alt="" onerror="this.style.display='none'" class="w-12 h-12 rounded-xl object-cover border border-slate-200 shrink-0 bg-slate-100">`
-                  : `<div class="w-12 h-12 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0 text-slateDark">
-                      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
-                      </svg>
+                  ? `<img src="${escapeAttr(artworkUrl)}" alt="" onerror="this.style.display='none'" class="w-14 h-14 rounded-lg object-cover border border-hairline shrink-0 bg-surfaceSubtle">`
+                  : `<div class="w-14 h-14 rounded-lg bg-surfaceSubtle border border-hairline flex items-center justify-center shrink-0 relative overflow-hidden">
+                      <div class="w-9 h-9 rounded-full bg-ink flex items-center justify-center">
+                        <span class="w-3 h-3 rounded-full bg-paper flex items-center justify-center">
+                          <span class="w-1 h-1 rounded-full bg-vermilion"></span>
+                        </span>
+                      </div>
                     </div>`
                 }
                 <div class="min-w-0 flex-1">
-                  <h3 class="text-base font-extrabold text-slateDark leading-snug line-clamp-2" title="${escapeAttr(song.title)}">
+                  <h3 class="text-[15px] font-extrabold text-ink leading-snug line-clamp-2 tracking-tight" title="${escapeAttr(song.title)}">
                     ${escapeHtml(song.title)}
                   </h3>
-                  <p class="text-xs font-bold text-slate-500 truncate mt-0.5" title="${escapeAttr(song.artist)}">
+                  <p class="text-xs font-medium text-inkMuted truncate mt-0.5" title="${escapeAttr(song.artist)}">
                     ${escapeHtml(song.artist)}
                   </p>
                   ${sourceApp && song.url ? `
                     <a href="${escapeAttr(song.url)}" target="_blank" rel="noopener noreferrer" onclick="markSongListened('${escapeAttr(song.id)}')"
-                      class="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded-md border text-[10px] font-bold hover:opacity-80 transition ${sourceApp.badgeClass}">
-                      <span>${escapeHtml(sourceApp.shortLabel)}の元リンク ↗</span>
+                      class="inline-flex items-center gap-1 mt-1.5 text-[11px] font-bold text-inkMuted hover:text-ink">
+                      <span class="w-1.5 h-1.5 rounded-full" style="background-color: ${sourceApp.color}"></span>
+                      <span>${escapeHtml(sourceApp.shortLabel)} 元リンク ↗</span>
                     </a>
                   ` : ''}
                 </div>
               </div>
 
-              <!-- おすすめコメント -->
+              <!-- おすすめコメント（エディトリアル引用スタイル） -->
               ${song.comment ? `
-                <div class="bg-slate-50 border border-slate-100 rounded-xl p-2.5 mb-3 text-xs text-slate-700 leading-relaxed">
-                  💬 ${escapeHtml(song.comment)}
-                </div>
+                <blockquote class="border-l-2 border-hairline pl-3 py-0.5 mb-4 text-xs text-ink/85 leading-relaxed">
+                  ${escapeHtml(song.comment)}
+                </blockquote>
               ` : ''}
             </div>
 
-            <!-- 下部：選択中アプリでのメイン再生ボタン & 他アプリ検索リンク -->
-            <div class="space-y-2.5 pt-2 border-t border-slate-100">
+            <!-- 下部：主役の再生アクション & スッキリした他アプリ検索行 -->
+            <div class="space-y-2.5 pt-3 border-t border-hairline/75">
               <div class="flex items-center gap-2">
                 <a href="${escapeAttr(primaryUrl)}" target="_blank" rel="noopener noreferrer" onclick="markSongListened('${escapeAttr(song.id)}')"
-                  class="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl font-extrabold text-xs sm:text-sm shadow-2xs transition ${myAppInfo.btnClass}">
-                  <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                  class="flex-1 inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-lg bg-ink hover:bg-ink/88 text-paper font-bold text-xs sm:text-sm shadow-2xs">
+                  <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${myAppInfo.color}"></span>
                   <span>${escapeHtml(myAppInfo.label)} で聴く</span>
                 </a>
 
                 <button data-check-id="${escapeAttr(song.id)}" onclick="toggleSongListened('${escapeAttr(song.id)}', this)" title="${isListened ? '視聴済み（クリックで解除）' : '視聴済みにする'}"
-                  class="p-2.5 rounded-xl border transition cursor-pointer shrink-0 ${
+                  class="w-10 h-10 rounded-lg border flex items-center justify-center cursor-pointer shrink-0 ${
                     isListened
-                      ? 'bg-emerald-50 border-emerald-200 text-emerald-600'
-                      : 'bg-white border-slate-200 text-slate-400 hover:text-slate-600'
+                      ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
+                      : 'bg-paper border-hairline text-inkMuted hover:text-ink hover:bg-surfaceSubtle'
                   }">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
                   </svg>
                 </button>
               </div>
 
-              <!-- 他アプリでの検索サブリンク -->
-              <div class="flex flex-wrap items-center gap-1">
-                ${subAppButtons}
+              <!-- 他アプリでの検索テキストリンク -->
+              <div class="text-[11px] font-medium text-inkMuted leading-relaxed truncate">
+                ${otherAppsLinks}
               </div>
             </div>
           </article>
@@ -2160,6 +2140,8 @@
       const song = queue[index];
       const appInfo = APP_CONFIG[state.myApp] || APP_CONFIG.spotify;
       const playUrl = resolveSongPlayUrl(song, appInfo.key);
+      const ytId = extractYoutubeVideoId(song.url);
+      const artworkUrl = song.artwork || (ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : '');
 
       if (direction) {
         const infoWrap = document.getElementById('seq-track-info');
@@ -2168,11 +2150,22 @@
         infoWrap.classList.add(direction === 'prev' ? 'animate-track-prev' : 'animate-track-next');
       }
 
-      document.getElementById('seq-index-badge').textContent = `${index + 1} / ${queue.length}`;
+      const artWrap = document.getElementById('seq-artwork-wrap');
+      if (artworkUrl) {
+        artWrap.innerHTML = `<img src="${escapeAttr(artworkUrl)}" alt="" class="w-full h-full object-cover">`;
+      } else {
+        artWrap.innerHTML = `
+          <svg class="w-5 h-5 text-paper/70" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+          </svg>
+        `;
+      }
+
+      document.getElementById('seq-index-badge').textContent = `${String(index + 1).padStart(2, '0')} / ${String(queue.length).padStart(2, '0')}`;
       document.getElementById('seq-title').textContent = song.title;
       document.getElementById('seq-artist').textContent = song.artist;
       document.getElementById('seq-member').textContent = song.member;
-      document.getElementById('seq-open-text').textContent = `${appInfo.label} で開く`;
+      document.getElementById('seq-open-text').textContent = `${appInfo.label} で聴く`;
       document.getElementById('seq-open-btn').href = playUrl;
     }
 
@@ -2186,7 +2179,7 @@
         state.seqSession.index++;
         updateSequentialBar('next');
       } else {
-        showToast('最後の曲まで到達しました！お疲れ様でした🎉');
+        showToast('最後の曲まで到達しました！お疲れ様でした');
       }
     }
 
@@ -2208,26 +2201,26 @@
       }, 280);
     }
 
-    // ==================== 10. GAS連携設定 & 8人メンバー設定モーダル ====================
+    // ==================== 10. GAS連携設定 & 9人メンバー設定モーダル ====================
     function openSettingsModal() {
       document.getElementById('gas-url-input').value = state.gasUrl || '';
       const connBadge = document.getElementById('gas-conn-badge');
       if (state.gasUrl) {
         connBadge.textContent = '接続URL保存済み';
-        connBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+        connBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200';
       } else {
         connBadge.textContent = '未設定';
-        connBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600';
+        connBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-md bg-surfaceSubtle text-inkMuted';
       }
 
       const grid = document.getElementById('members-edit-grid');
-      grid.innerHTML = Array.from({ length: 8 }).map((_, idx) => {
-        const val = state.members[idx] || `メンバー${idx + 1}`;
+      grid.innerHTML = Array.from({ length: TOTAL_MEMBERS_COUNT }).map((_, idx) => {
+        const val = state.members[idx] || DEFAULT_MEMBERS[idx] || `メンバー${idx + 1}`;
         return `
-          <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
-            <span class="text-xs font-extrabold text-slate-400 w-5">${idx + 1}.</span>
+          <div class="flex items-center gap-2 bg-paper border border-hairline rounded-lg px-2.5 py-2">
+            <span class="font-mono text-xs font-bold text-inkMuted w-5">${String(idx + 1).padStart(2, '0')}</span>
             <input id="member-edit-input-${idx}" type="text" value="${escapeAttr(val)}"
-              class="flex-1 bg-white rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs sm:text-sm font-bold text-slateDark focus:outline-none focus:ring-2 focus:ring-accentYellow">
+              class="flex-1 min-w-0 bg-surface rounded-md border border-hairline px-2.5 py-1.5 text-xs sm:text-sm font-bold text-ink focus:outline-none focus:border-ink">
           </div>
         `;
       }).join('');
@@ -2283,16 +2276,17 @@
 
     function saveMembersList() {
       const updated = [];
-      for (let i = 0; i < 8; i++) {
+      for (let i = 0; i < TOTAL_MEMBERS_COUNT; i++) {
         const el = document.getElementById(`member-edit-input-${i}`);
-        const name = el && el.value.trim() ? el.value.trim() : `メンバー${i + 1}`;
+        const defaultName = DEFAULT_MEMBERS[i] || `メンバー${i + 1}`;
+        const name = el && el.value.trim() ? el.value.trim() : defaultName;
         updated.push(name);
       }
       state.members = updated;
       localStorage.setItem(STORAGE_KEYS.MEMBERS, JSON.stringify(updated));
       renderAll();
       closeModal('settings-modal');
-      showToast('ゼミメンバー8人の名前を保存しました');
+      showToast('ゼミメンバー9人の名前を保存しました');
     }
 
     // ==================== 11. モーダル & ユーティリティ ====================
@@ -2326,13 +2320,13 @@
       const container = document.getElementById('toast-container');
       const toast = document.createElement('div');
       const styleClass = type === 'error'
-        ? 'bg-red-600 text-white shadow-red-900/20'
-        : 'bg-slateDark text-white border border-slate-700 shadow-slate-900/25';
+        ? 'bg-red-700 text-white shadow-red-950/20'
+        : 'bg-ink text-paper border border-white/10 shadow-ink/25';
 
       toast.style.transition = 'transform 0.34s var(--spring-easing), opacity 0.24s ease';
-      toast.className = `${styleClass} px-4 py-2.5 rounded-2xl shadow-xl text-xs sm:text-sm font-bold flex items-center gap-2 opacity-0 -translate-y-4 scale-95`;
+      toast.className = `${styleClass} px-4 py-2.5 rounded-xl shadow-xl text-xs sm:text-sm font-bold flex items-center gap-2.5 opacity-0 -translate-y-4 scale-95`;
       toast.innerHTML = `
-        <span class="w-2 h-2 rounded-full shrink-0 ${type === 'error' ? 'bg-white' : 'bg-accentYellow'}"></span>
+        <span class="w-2 h-2 rounded-full shrink-0 ${type === 'error' ? 'bg-white' : 'bg-vermilion'}"></span>
         <span>${escapeHtml(message)}</span>
       `;
       container.appendChild(toast);
