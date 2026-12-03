@@ -859,7 +859,13 @@
       const urlInput = document.getElementById('single-url-input');
       if (urlInput) {
         urlInput.addEventListener('paste', () => {
-          setTimeout(() => autoFillFromUrlInput(), 60);
+          setTimeout(() => {
+            const extracted = extractFirstHttpUrl(urlInput.value);
+            if (extracted && extracted !== urlInput.value.trim()) {
+              urlInput.value = extracted;
+            }
+            autoFillFromUrlInput();
+          }, 60);
         });
       }
 
@@ -1071,12 +1077,27 @@
 
     async function postToGas(payload) {
       if (!state.gasUrl) return null;
-      const res = await fetch(state.gasUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(payload)
-      });
-      return res.json().catch(() => null);
+      const bodyStr = JSON.stringify(payload);
+      try {
+        const res = await fetch(state.gasUrl, {
+          method: 'POST',
+          mode: 'cors',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: bodyStr
+        });
+        return await res.json().catch(() => ({ ok: true }));
+      } catch (err) {
+        // iOS SafariやSNSアプリ内ブラウザではGASの302リダイレクト時にCORSエラー(Load failed)が起きるためno-corsで再送
+        console.warn('Standard POST failed, retrying with no-cors:', err);
+        await fetch(state.gasUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: bodyStr
+        });
+        return { ok: true, fallback: true };
+      }
     }
 
     // ==========================================
@@ -1609,6 +1630,11 @@
     // ==========================================
     // 6. URLからの曲情報自動取得
     // ==========================================
+    function extractFirstHttpUrl(text) {
+      const match = String(text || '').match(/https?:\/\/[^\s"'<>]+/);
+      return match ? match[0] : '';
+    }
+
     function extractYoutubeVideoId(url) {
       const str = String(url || '').trim();
       if (!str) return null;
@@ -1617,7 +1643,7 @@
     }
 
     async function fetchMetadataFromUrl(rawUrl) {
-      const url = String(rawUrl || '').trim();
+      const url = extractFirstHttpUrl(rawUrl) || String(rawUrl || '').trim();
       if (!url || !url.startsWith('http')) return null;
 
       try {
@@ -1702,7 +1728,11 @@
       const artistInput = document.getElementById('single-artist-input');
       const artworkInput = document.getElementById('single-artwork-input');
 
-      const url = urlInput ? urlInput.value.trim() : '';
+      const rawVal = urlInput ? urlInput.value.trim() : '';
+      const url = extractFirstHttpUrl(rawVal) || rawVal;
+      if (urlInput && url && url !== rawVal) {
+        urlInput.value = url;
+      }
       if (!url) {
         showToast('先に曲のURLを貼り付けてください');
         return;
@@ -1860,7 +1890,8 @@
       const rowIndex = document.getElementById('edit-song-row-index').value.trim();
       const member = document.getElementById('single-member-select').value.trim() || state.members[0];
       const selectedWeek = document.getElementById('single-week-select').value.trim();
-      const url = document.getElementById('single-url-input').value.trim();
+      const rawUrl = document.getElementById('single-url-input').value.trim();
+      const url = extractFirstHttpUrl(rawUrl) || rawUrl;
       const titleInput = document.getElementById('single-title-input');
       const artistInput = document.getElementById('single-artist-input');
       const title = titleInput.value.trim();
@@ -1882,7 +1913,9 @@
       const submitBtn = document.getElementById('single-submit-btn');
       submitBtn.disabled = true;
 
-      localStorage.setItem(STORAGE_KEYS.LAST_MEMBER, member);
+      try {
+        localStorage.setItem(STORAGE_KEYS.LAST_MEMBER, member);
+      } catch (e) {}
 
       try {
         if (editId) {
@@ -1961,7 +1994,7 @@
               comment: sanitizeForSheets(comment),
               artwork
             });
-            syncSongsFromGas(false);
+            setTimeout(() => syncSongsFromGas(false), 900);
           }
         }
       } catch (e) {
