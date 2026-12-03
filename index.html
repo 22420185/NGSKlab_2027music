@@ -49,6 +49,9 @@
     .vinyl-spinning {
       animation: vinylSpin 9s linear infinite;
     }
+    .vinyl-spinning-fast {
+      animation: vinylSpin 0.42s linear infinite;
+    }
 
     /* タクト感のあるボタン押下フィードバック */
     button, a[role="button"] {
@@ -303,28 +306,27 @@
   <!-- ==================== 2. メインコンテンツ ==================== -->
   <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 pt-5 pb-28 space-y-6">
 
-    <!-- 今週の提出ステータス（先生含む9人分） -->
+    <!-- 今日の一曲（ランダムルーレット） -->
     <section class="bg-surface border border-hairline rounded-2xl p-4 sm:p-5">
-      <div class="flex items-center justify-between gap-2 mb-3">
-        <div class="flex items-center gap-2.5">
-          <span class="font-mono text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-surfaceSubtle text-inkMuted">Weekly</span>
-          <h2 class="text-sm sm:text-base font-extrabold tracking-tight text-ink">今週の提出状況</h2>
-          <span class="hidden sm:inline text-xs text-inkMuted">（直近7日間）</span>
+      <div class="flex items-center justify-between gap-3 mb-3.5">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="font-mono text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-vermilion/10 text-vermilion shrink-0">Today's Pick</span>
+          <h2 class="text-sm sm:text-base font-extrabold tracking-tight text-ink truncate">今日の一曲</h2>
+          <span class="hidden sm:inline text-xs text-inkMuted truncate">迷ったらルーレットでランダム選曲</span>
         </div>
-        <div class="flex items-center gap-2">
-          <span id="weekly-progress-text" class="font-mono text-sm sm:text-base font-bold text-ink">0 / 9人</span>
-          <span id="weekly-progress-percent" class="font-mono text-[11px] font-bold px-2 py-0.5 rounded-md bg-vermilion/10 text-vermilion">0%</span>
-        </div>
+
+        <button id="roulette-spin-btn" onclick="spinDailyRoulette()"
+          class="ripple-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-ink hover:bg-ink/88 text-paper text-xs sm:text-sm font-extrabold shadow-2xs cursor-pointer shrink-0">
+          <svg id="roulette-btn-icon" class="w-4 h-4 text-vermilion" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 12c0-1.232-.046-2.453-.138-3.662a4.006 4.006 0 00-3.7-3.7 48.678 48.678 0 00-7.324 0 4.006 4.006 0 00-3.7 3.7c-.017.22-.032.441-.046.662M19.5 12l3-3m-3 3l-3-3m-12 3c0 1.232.046 2.453.138 3.662a4.006 4.006 0 003.7 3.7 48.656 48.656 0 007.324 0 4.006 4.006 0 003.7-3.7c.017-.22.032-.441.046-.662M4.5 12l3 3m-3-3l-3 3" />
+          </svg>
+          <span id="roulette-btn-text">ルーレットを回す</span>
+        </button>
       </div>
 
-      <!-- 細身のプログレスバー -->
-      <div class="w-full h-1.5 bg-surfaceSubtle rounded-full overflow-hidden mb-3.5">
-        <div id="weekly-progress-bar" class="h-full bg-forest rounded-full transition-all duration-500 ease-out" style="width: 0%"></div>
-      </div>
-
-      <!-- 9人分のコンパクトな提出チップ -->
-      <div id="weekly-members-grid" class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-1.5">
-        <!-- JSで9人分を描画 -->
+      <!-- ルーレット表示エリア -->
+      <div id="roulette-display" class="bg-paper border border-hairline rounded-xl p-3.5 sm:p-4">
+        <!-- JSで描画 -->
       </div>
     </section>
 
@@ -815,484 +817,29 @@
       searchQuery: '',
       seqActive: false,
       seqIndex: 0,
-      parsedSlackItems: []
+      parsedSlackItems: [],
+      rouletteSong: null,
+      rouletteSpinning: false
     };
 
     let addModalInitialSnapshot = '';
-
-    // ==========================================
-    // 初期化処理
-    // ==========================================
-    window.addEventListener('DOMContentLoaded', () => {
-      initRippleEffects();
-      loadLocalState();
-      applyUrlParameters();
-      initMyAppSelector();
-      initSearchListeners();
-      initUrlAutoFetchListeners();
-      updateGasConnectionUI();
-
-      if (state.gasUrl) {
-        renderSkeletonCards();
-        syncSongsFromGas(false);
-      } else {
-        if (state.songs.length === 0) {
-          seedSampleSongsIfEmpty();
-        }
-        setSyncStatus('local', 'ローカル保存');
-        renderAll();
-      }
-    });
-
-    function loadLocalState() {
-      const savedGas = localStorage.getItem(STORAGE_KEYS.GAS_URL);
-      state.gasUrl = savedGas || DEFAULT_GAS_URL || '';
-
-      const savedApp = localStorage.getItem(STORAGE_KEYS.MY_APP);
-      if (savedApp && APP_CONFIG[savedApp]) {
-        state.myApp = savedApp;
-      }
-
-      try {
-        const savedMembers = JSON.parse(localStorage.getItem(STORAGE_KEYS.MEMBERS) || 'null');
-        if (Array.isArray(savedMembers) && savedMembers.length > 0) {
-          state.members = normalizeMembersArray(savedMembers);
-        }
-      } catch (e) {}
-
-      try {
-        const savedSongs = JSON.parse(localStorage.getItem(STORAGE_KEYS.SONGS) || '[]');
-        if (Array.isArray(savedSongs)) {
-          state.songs = savedSongs;
-        }
-      } catch (e) {}
-
-      try {
-        const savedListened = JSON.parse(localStorage.getItem(STORAGE_KEYS.LISTENED) || '[]');
-        if (Array.isArray(savedListened)) {
-          state.listenedIds = new Set(savedListened);
-        }
-      } catch (e) {}
-    }
-
-    function normalizeMembersArray(arr) {
-      const cleaned = arr.map(m => String(m || '').trim()).filter(Boolean);
-      const result = [...cleaned];
-      while (result.length < 9) {
-        result.push(result.length === 8 ? '先生' : `メンバー${result.length + 1}`);
-      }
-      return result.slice(0, 9);
-    }
-
-    function applyUrlParameters() {
-      const params = new URLSearchParams(window.location.search);
-      const paramGas = params.get('gas');
-      const paramMembers = params.get('members');
-
-      if (paramGas && paramGas.startsWith('http')) {
-        state.gasUrl = paramGas.trim();
-        localStorage.setItem(STORAGE_KEYS.GAS_URL, state.gasUrl);
-      }
-
-      if (paramMembers) {
-        const parsed = paramMembers.split(',').map(s => s.trim()).filter(Boolean);
-        if (parsed.length > 0) {
-          state.members = normalizeMembersArray(parsed);
-          localStorage.setItem(STORAGE_KEYS.MEMBERS, JSON.stringify(state.members));
-        }
-      }
-    }
-
-    function seedSampleSongsIfEmpty() {
-      const today = getTodayString();
-      state.songs = [
-        {
-          id: 'sample-1',
-          date: today,
-          member: state.members[0] || 'メンバー1',
-          title: '怪獣の花唄',
-          artist: 'Vaundy',
-          url: 'https://open.spotify.com/search/Vaundy%20%E6%80%AA%E7%8D%A3%E3%81%AE%E8%8A%B1%E5%94%84',
-          comment: 'ゼミの作業前に聴くと一気にテンションが上がります！',
-          artwork: ''
-        },
-        {
-          id: 'sample-2',
-          date: today,
-          member: state.members[8] || '先生',
-          title: '丸の内サディスティック',
-          artist: '椎名林檎',
-          url: 'https://www.youtube.com/results?search_query=%E6%A4%8E%E5%90%8D%E6%9E%97%E6%AA%8E+%E4%B8%B8%E3%81%AE%E5%86%85%E3%82%B5%E3%83%87%E3%82%A3%E3%82%B9%E3%83%86%E3%82%A3%E3%83%83%E3%82%AF',
-          comment: 'ベースラインが最高の名曲です。',
-          artwork: ''
-        }
-      ];
-      saveSongsToLocal();
-    }
-
-    function saveSongsToLocal() {
-      localStorage.setItem(STORAGE_KEYS.SONGS, JSON.stringify(state.songs));
-    }
-
-    function saveListenedToLocal() {
-      localStorage.setItem(STORAGE_KEYS.LISTENED, JSON.stringify([...state.listenedIds]));
-    }
-
-    // ==========================================
-    // Googleスプレッドシート数式エラー（=LOVE等）対策
-    // ==========================================
-    function sanitizeForSheets(val) {
-      const str = String(val || '').trim();
-      if (/^[=+\-@]/.test(str)) {
-        return "'" + str;
-      }
-      return str;
-    }
-
-    function displayCleanText(val) {
-      return String(val || '').replace(/^'(?=[=+\-@])/, '');
-    }
-
-    // ==========================================
-    // GAS データベース同期 (GET / POST)
-    // ==========================================
-    async function syncSongsFromGas(manual = false) {
-      if (!state.gasUrl) {
-        if (manual) showToast('開発用メニューからGAS URLを設定してください');
-        return;
-      }
-
-      setSyncStatus('syncing', '同期中...');
-      const syncIcon = document.getElementById('sync-icon');
-      if (syncIcon) syncIcon.classList.add('animate-spin');
-
-      try {
-        const res = await fetch(state.gasUrl, { method: 'GET', cache: 'no-store' });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const data = await res.json();
-
-        let fetchedSongs = [];
-        if (Array.isArray(data)) {
-          fetchedSongs = data;
-        } else if (data && Array.isArray(data.songs)) {
-          fetchedSongs = data.songs;
-          if (Array.isArray(data.members) && data.members.length > 0) {
-            state.members = normalizeMembersArray(data.members);
-            localStorage.setItem(STORAGE_KEYS.MEMBERS, JSON.stringify(state.members));
-          }
-        }
-
-        state.songs = fetchedSongs.map((item, i) => ({
-          id: String(item.id || `gas-${i}`),
-          rowIndex: item.rowIndex || null,
-          date: String(item.date || getTodayString()),
-          member: displayCleanText(item.member || 'メンバー'),
-          title: displayCleanText(item.title || 'タイトル不明'),
-          artist: displayCleanText(item.artist || 'アーティスト不明'),
-          url: String(item.url || ''),
-          comment: displayCleanText(item.comment || ''),
-          artwork: String(item.artwork || '')
-        }));
-
-        saveSongsToLocal();
-        setSyncStatus('connected', '同期済み');
-        renderAll();
-        if (manual) showToast('最新データを同期しました');
-      } catch (err) {
-        console.error(err);
-        setSyncStatus('error', '同期エラー');
-        renderAll();
-        if (manual) showToast('同期に失敗しました。GAS URLを確認してください');
-      } finally {
-        if (syncIcon) syncIcon.classList.remove('animate-spin');
-      }
-    }
-
-    async function postToGas(payload) {
-      if (!state.gasUrl) return null;
-      const res = await fetch(state.gasUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain' },
-        body: JSON.stringify(payload)
-      });
-      return await res.json();
-    }
-
-    function setSyncStatus(mode, text) {
-      const dot = document.getElementById('sync-status-dot');
-      const label = document.getElementById('sync-status-text');
-      if (!dot || !label) return;
-      label.textContent = text;
-      dot.className = 'w-1.5 h-1.5 rounded-full ';
-      if (mode === 'connected') dot.className += 'bg-forest';
-      else if (mode === 'syncing') dot.className += 'bg-amber-500 animate-pulse';
-      else if (mode === 'error') dot.className += 'bg-vermilion';
-      else dot.className += 'bg-inkMuted';
-    }
-
-    function updateGasConnectionUI() {
-      const input = document.getElementById('gas-url-input');
-      const badge = document.getElementById('gas-conn-badge');
-      if (input) input.value = state.gasUrl || '';
-      if (badge) {
-        if (state.gasUrl) {
-          badge.textContent = '接続設定済み';
-          badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-md bg-forest/15 text-forest';
-        } else {
-          badge.textContent = '未設定（ローカル）';
-          badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-md bg-surfaceSubtle text-inkMuted';
-        }
-      }
-    }
-
-    // ==========================================
-    // 音楽アプリ選択 & リンク自動生成
-    // ==========================================
-    function initMyAppSelector() {
-      const select = document.getElementById('my-app-select');
-      select.value = state.myApp;
-      updateSelectedAppDot();
-
+// ... existing code ... -->
       select.addEventListener('change', (e) => {
         state.myApp = e.target.value;
         localStorage.setItem(STORAGE_KEYS.MY_APP, state.myApp);
         updateSelectedAppDot();
         renderSongsGrid();
+        renderRouletteCard();
         if (state.seqActive) updateSequentialBar();
         showToast(`再生アプリを ${APP_CONFIG[state.myApp].label} に切り替えました`);
       });
     }
-
-    function updateSelectedAppDot() {
-      const dot = document.getElementById('selected-app-dot');
-      if (dot && APP_CONFIG[state.myApp]) {
-        dot.style.backgroundColor = APP_CONFIG[state.myApp].color;
-      }
-    }
-
-    function detectSourcePlatform(url) {
-      const u = String(url || '').toLowerCase();
-      if (u.includes('spotify.com')) return 'spotify';
-      if (u.includes('music.apple.com')) return 'appleMusic';
-      if (u.includes('music.youtube.com')) return 'youtubeMusic';
-      if (u.includes('youtube.com') || u.includes('youtu.be')) return 'youtube';
-      if (u.includes('music.line.me')) return 'lineMusic';
-      if (u.includes('music.amazon')) return 'amazonMusic';
-      return null;
-    }
-
-    function buildAppLink(song, targetApp) {
-      const originalUrl = String(song.url || '').trim();
-      const sourceApp = detectSourcePlatform(originalUrl);
-
-      if (originalUrl && sourceApp === targetApp) {
-        return originalUrl;
-      }
-
-      const queryParts = [displayCleanText(song.title), displayCleanText(song.artist)]
-        .filter(s => s && s !== 'タイトル不明' && s !== 'アーティスト不明');
-      const query = encodeURIComponent(queryParts.join(' ') || originalUrl);
-
-      switch (targetApp) {
-        case 'spotify':
-          return `https://open.spotify.com/search/${query}`;
-        case 'appleMusic':
-          return `https://music.apple.com/jp/search?term=${query}`;
-        case 'youtubeMusic':
-          return `https://music.youtube.com/search?q=${query}`;
-        case 'youtube':
-          return `https://www.youtube.com/results?search_query=${query}`;
-        case 'lineMusic':
-          return `https://music.line.me/webapp/search/tracks?query=${query}`;
-        case 'amazonMusic':
-          return `https://music.amazon.co.jp/search/${query}`;
-        default:
-          return originalUrl || `https://www.youtube.com/results?search_query=${query}`;
-      }
-    }
-
+// ... existing code ... -->
     // ==========================================
-    // URLからの曲情報自動取得（Odesli / oEmbed）
-    // ==========================================
-    function initUrlAutoFetchListeners() {
-      const urlInput = document.getElementById('single-url-input');
-      if (!urlInput) return;
-
-      urlInput.addEventListener('paste', () => {
-        setTimeout(() => {
-          const val = urlInput.value.trim();
-          const titleVal = document.getElementById('single-title-input').value.trim();
-          if (val.startsWith('http') && !titleVal) {
-            autoFillFromUrlInput();
-          }
-        }, 80);
-      });
-    }
-
-    async function fetchMetadataFromUrl(rawUrl) {
-      const url = String(rawUrl || '').trim();
-      if (!url.startsWith('http')) return null;
-
-      // 1. YouTube / YouTube Music oEmbed
-      const ytId = extractYoutubeVideoId(url);
-      if (ytId) {
-        try {
-          const oembed = `https://www.youtube.com/oembed?url=${encodeURIComponent(`https://www.youtube.com/watch?v=${ytId}`)}&format=json`;
-          const res = await fetch(oembed);
-          if (res.ok) {
-            const data = await res.json();
-            return {
-              title: data.title || '',
-              artist: (data.author_name || '').replace(/\s*-\s*Topic$/i, ''),
-              artwork: data.thumbnail_url || `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`
-            };
-          }
-        } catch (e) {}
-      }
-
-      // 2. Spotify oEmbed
-      if (url.includes('open.spotify.com')) {
-        try {
-          const cleanSpotify = url.split('?')[0];
-          const res = await fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(cleanSpotify)}`);
-          if (res.ok) {
-            const data = await res.json();
-            return {
-              title: data.title || '',
-              artist: '',
-              artwork: data.thumbnail_url || ''
-            };
-          }
-        } catch (e) {}
-      }
-
-      // 3. Odesli API (Spotify / Apple Music / LINE MUSIC 等)
-      try {
-        const res = await fetch(`https://api.song.link/v1-alpha.1/links?url=${encodeURIComponent(url)}&userCountry=JP`);
-        if (res.ok) {
-          const json = await res.json();
-          const entity = json.entitiesByUniqueId ? json.entitiesByUniqueId[json.entityUniqueId] : null;
-          if (entity && (entity.title || entity.artistName)) {
-            return {
-              title: entity.title || '',
-              artist: entity.artistName || '',
-              artwork: entity.thumbnailUrl || ''
-            };
-          }
-        }
-      } catch (e) {}
-
-      return null;
-    }
-
-    async function autoFillFromUrlInput() {
-      const urlInput = document.getElementById('single-url-input');
-      const statusEl = document.getElementById('autofetch-status');
-      const url = urlInput.value.trim();
-
-      if (!url) {
-        triggerShake(urlInput);
-        showToast('先にURLを貼り付けてください');
-        return;
-      }
-
-      statusEl.textContent = '取得中...';
-      const meta = await fetchMetadataFromUrl(url);
-
-      if (meta && (meta.title || meta.artist)) {
-        if (meta.title) document.getElementById('single-title-input').value = meta.title;
-        if (meta.artist) document.getElementById('single-artist-input').value = meta.artist;
-        if (meta.artwork) document.getElementById('single-artwork-input').value = meta.artwork;
-        statusEl.textContent = '取得完了';
-        showToast('曲情報を自動入力しました');
-      } else {
-        statusEl.textContent = '手入力してください';
-        showToast('自動取得できないURLのため、曲名とアーティスト名を入力してください');
-      }
-      setTimeout(() => { statusEl.textContent = ''; }, 3000);
-    }
-
-    // ==========================================
-    // 検索バーの開閉 & フィルタリング
-    // ==========================================
-    function initSearchListeners() {
-      const input = document.getElementById('search-input');
-      if (!input) return;
-      input.addEventListener('input', (e) => {
-        state.searchQuery = e.target.value.trim();
-        renderAll();
-      });
-    }
-
-    function toggleSearchBox() {
-      const wrap = document.getElementById('search-box-wrap');
-      const btn = document.getElementById('toggle-search-btn');
-      const input = document.getElementById('search-input');
-      if (wrap.classList.contains('hidden')) {
-        wrap.classList.remove('hidden');
-        btn.classList.add('hidden');
-        input.focus();
-      } else {
-        closeSearchBox();
-      }
-    }
-
-    function closeSearchBox() {
-      state.searchQuery = '';
-      const input = document.getElementById('search-input');
-      if (input) input.value = '';
-      document.getElementById('search-box-wrap').classList.add('hidden');
-      document.getElementById('toggle-search-btn').classList.remove('hidden');
-      renderAll();
-    }
-
-    function setFilterMode(mode) {
-      state.filterMode = mode;
-      renderAll();
-    }
-
-    function resetFilters() {
-      state.filterMode = 'all';
-      closeSearchBox();
-    }
-
-    function isWithinLast7Days(dateStr) {
-      if (!dateStr) return false;
-      const d = new Date(dateStr + 'T00:00:00');
-      if (isNaN(d.getTime())) return false;
-      const now = new Date();
-      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      const diffDays = (today - d) / (1000 * 60 * 60 * 24);
-      return diffDays >= -1 && diffDays <= 7;
-    }
-
-    function getFilteredSongs() {
-      return state.songs.filter(song => {
-        if (state.filterMode === 'week') {
-          if (!isWithinLast7Days(song.date)) return false;
-        } else if (state.filterMode !== 'all') {
-          if (displayCleanText(song.member) !== state.filterMode) return false;
-        }
-
-        if (state.searchQuery) {
-          const q = state.searchQuery.toLowerCase();
-          const hay = [
-            displayCleanText(song.title),
-            displayCleanText(song.artist),
-            displayCleanText(song.member),
-            displayCleanText(song.comment)
-          ].join(' ').toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
-        return true;
-      });
-    }
-
-    // ==========================================
-    // 画面描画（提出状況・コンパクトフィルタ・曲カード）
+    // 画面描画（今日の一曲ルーレット・コンパクトフィルタ・曲カード）
     // ==========================================
     function renderAll() {
-      renderWeeklyProgress();
+      renderRouletteCard();
       renderFilterPills();
       renderSongsGrid();
       updateFilterSummary();
@@ -1313,53 +860,156 @@
       }
     }
 
-    function renderWeeklyProgress() {
-      const grid = document.getElementById('weekly-members-grid');
-      const textEl = document.getElementById('weekly-progress-text');
-      const percentEl = document.getElementById('weekly-progress-percent');
-      const barEl = document.getElementById('weekly-progress-bar');
+    function spinDailyRoulette() {
+      if (state.rouletteSpinning) return;
+      if (state.songs.length === 0) {
+        triggerShake(document.getElementById('roulette-spin-btn'));
+        showToast('まずは曲を1曲以上追加してください');
+        return;
+      }
 
-      const recentSongs = state.songs.filter(s => isWithinLast7Days(s.date));
-      const submittedSet = new Set(recentSongs.map(s => displayCleanText(s.member)));
+      state.rouletteSpinning = true;
+      const btn = document.getElementById('roulette-spin-btn');
+      const btnText = document.getElementById('roulette-btn-text');
+      const btnIcon = document.getElementById('roulette-btn-icon');
+      if (btn) btn.disabled = true;
+      if (btnText) btnText.textContent = '選曲中...';
+      if (btnIcon) btnIcon.classList.add('animate-spin');
 
-      const total = state.members.length;
-      const count = state.members.filter(m => submittedSet.has(m)).length;
-      const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+      // 1曲しかない場合は演出後にそのまま確定
+      const pool = state.songs;
+      const prevId = state.rouletteSong ? String(state.rouletteSong.id) : null;
+      const candidates = pool.length > 1 ? pool.filter(s => String(s.id) !== prevId) : pool;
+      const winner = candidates[Math.floor(Math.random() * candidates.length)];
 
-      if (textEl) textEl.textContent = `${count} / ${total}人`;
-      if (percentEl) percentEl.textContent = `${pct}%`;
-      if (barEl) barEl.style.width = `${pct}%`;
+      // ドラムロール風に高速切替→徐々に減速
+      const delays = [45, 50, 55, 65, 75, 90, 110, 135, 165, 200, 240];
+      let step = 0;
 
-      if (!grid) return;
-      grid.innerHTML = state.members.map(member => {
-        const done = submittedSet.has(member);
-        return `
-          <button onclick="setFilterMode('${escapeHtml(member)}')"
-            class="flex items-center justify-between gap-1 px-2.5 py-1.5 rounded-lg border text-left cursor-pointer ${
-              done
-                ? 'bg-forest/8 border-forest/25 text-ink'
-                : 'bg-paper border-hairline text-inkMuted hover:text-ink'
-            }">
-            <span class="text-[11px] font-bold truncate">${escapeHtml(member)}</span>
-            <span class="shrink-0 text-[10px] font-mono font-bold ${done ? 'text-forest' : 'text-inkMuted/50'}">
-              ${done ? '✓' : '・'}
-            </span>
-          </button>
+      function runStep() {
+        if (step < delays.length) {
+          const tempSong = pool[Math.floor(Math.random() * pool.length)];
+          renderRoulettePreview(tempSong, true);
+          setTimeout(runStep, delays[step]);
+          step++;
+        } else {
+          state.rouletteSong = winner;
+          state.rouletteSpinning = false;
+          if (btn) btn.disabled = false;
+          if (btnText) btnText.textContent = 'もう一回回す';
+          if (btnIcon) btnIcon.classList.remove('animate-spin');
+
+          renderRouletteCard(true);
+          const displayEl = document.getElementById('roulette-display');
+          spawnCheckParticles(displayEl);
+        }
+      }
+
+      runStep();
+    }
+
+    function renderRoulettePreview(song, spinning = false) {
+      const container = document.getElementById('roulette-display');
+      if (!container || !song) return;
+
+      const title = displayCleanText(song.title);
+      const artist = displayCleanText(song.artist);
+      const member = displayCleanText(song.member);
+
+      container.innerHTML = `
+        <div class="flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-full bg-ink flex items-center justify-center shrink-0 ${spinning ? 'vinyl-spinning-fast' : 'vinyl-spinning'}">
+            <div class="w-4 h-4 rounded-full bg-vermilion border-2 border-paper"></div>
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2 mb-0.5">
+              <span class="font-mono text-[10px] font-bold uppercase tracking-wider text-vermilion">Selecting...</span>
+              <span class="px-2 py-0.5 rounded bg-surfaceSubtle text-[11px] font-extrabold text-ink truncate">${escapeHtml(member)}</span>
+            </div>
+            <p class="text-sm sm:text-base font-extrabold text-ink truncate">${escapeHtml(title)}</p>
+            <p class="text-xs font-bold text-inkMuted truncate">${escapeHtml(artist)}</p>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderRouletteCard(justPicked = false) {
+      const container = document.getElementById('roulette-display');
+      if (!container) return;
+
+      // 削除等で存在しなくなっていたらリセット
+      if (state.rouletteSong) {
+        const latest = state.songs.find(s => String(s.id) === String(state.rouletteSong.id));
+        state.rouletteSong = latest || null;
+      }
+
+      if (!state.rouletteSong) {
+        container.innerHTML = `
+          <div class="flex items-center gap-3.5 py-0.5">
+            <div class="w-11 h-11 rounded-full bg-surfaceSubtle border border-hairline flex items-center justify-center shrink-0">
+              <div class="w-3.5 h-3.5 rounded-full bg-inkMuted/40 border-2 border-paper"></div>
+            </div>
+            <div class="min-w-0 flex-1">
+              <p class="text-xs sm:text-sm font-extrabold text-ink">みんなの共有曲（全${state.songs.length}曲）から1曲をピックアップ</p>
+              <p class="text-[11px] sm:text-xs text-inkMuted mt-0.5">右上の「ルーレットを回す」を押すと今日の1曲が決まります</p>
+            </div>
+          </div>
         `;
-      }).join('');
+        return;
+      }
+
+      const song = state.rouletteSong;
+      const title = displayCleanText(song.title);
+      const artist = displayCleanText(song.artist);
+      const member = displayCleanText(song.member);
+      const comment = displayCleanText(song.comment);
+      const appInfo = APP_CONFIG[state.myApp] || APP_CONFIG.spotify;
+      const playUrl = buildAppLink(song, state.myApp);
+
+      container.innerHTML = `
+        <div class="${justPicked ? 'animate-check-pop' : ''} flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+          <div class="flex items-center gap-3.5 min-w-0">
+            ${song.artwork
+              ? `<img src="${escapeHtml(song.artwork)}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"
+                   class="w-14 h-14 rounded-xl object-cover border border-hairline shrink-0 bg-surfaceSubtle">
+                 <div style="display:none" class="w-14 h-14 rounded-full bg-ink text-paper items-center justify-center shrink-0 vinyl-spinning">
+                   <div class="w-4 h-4 rounded-full bg-vermilion border-2 border-paper"></div>
+                 </div>`
+              : `<div class="w-14 h-14 rounded-full bg-ink text-paper flex items-center justify-center shrink-0 vinyl-spinning">
+                   <div class="w-4 h-4 rounded-full bg-vermilion border-2 border-paper"></div>
+                 </div>`
+            }
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2 flex-wrap mb-0.5">
+                <span class="px-2 py-0.5 rounded-md bg-surfaceSubtle text-[11px] font-extrabold text-ink">${escapeHtml(member)} のおすすめ</span>
+                <span class="font-mono text-[11px] text-inkMuted">${escapeHtml(song.date || '')}</span>
+              </div>
+              <h3 class="text-sm sm:text-base font-extrabold text-ink truncate">${escapeHtml(title)}</h3>
+              <p class="text-xs font-bold text-inkMuted truncate">${escapeHtml(artist)}</p>
+              ${comment ? `<p class="text-[11px] text-ink/80 mt-1 line-clamp-1">「${escapeHtml(comment)}」</p>` : ''}
+            </div>
+          </div>
+
+          <a href="${escapeHtml(playUrl)}" target="_blank" rel="noopener noreferrer" role="button"
+            class="ripple-btn inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-vermilion hover:bg-vermilionHover text-white text-xs sm:text-sm font-extrabold shadow-2xs shrink-0">
+            <span class="w-2 h-2 rounded-full bg-white shrink-0"></span>
+            <span>${escapeHtml(appInfo.label)} で聴く</span>
+            <svg class="w-3.5 h-3.5 opacity-85" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+            </svg>
+          </a>
+        </div>
+      `;
     }
 
     function renderFilterPills() {
       const container = document.getElementById('filter-pills-container');
       if (!container) return;
 
-      const recentSongs = state.songs.filter(s => isWithinLast7Days(s.date));
-      const submittedSet = new Set(recentSongs.map(s => displayCleanText(s.member)));
-
       const pills = [
         { id: 'all', label: 'すべて' },
         { id: 'week', label: '今週' },
-        ...state.members.map(m => ({ id: m, label: m, submitted: submittedSet.has(m) }))
+        ...state.members.map(m => ({ id: m, label: m }))
       ];
 
       container.innerHTML = pills.map(p => {
@@ -1371,7 +1021,6 @@
                 ? 'bg-ink text-paper border-ink shadow-2xs'
                 : 'bg-surface hover:bg-surfaceSubtle text-ink border-hairline'
             }">
-            ${p.submitted ? `<span class="w-1.5 h-1.5 rounded-full ${active ? 'bg-vermilion' : 'bg-forest'}"></span>` : ''}
             <span>${escapeHtml(p.label)}</span>
           </button>
         `;
