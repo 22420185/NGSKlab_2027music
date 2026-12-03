@@ -339,6 +339,17 @@
   <!-- ==================== 2. メインコンテンツ ==================== -->
   <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 pt-5 pb-14 space-y-6">
 
+    <!-- スプレッドシート未接続時の案内バナー（接続済み時は自動非表示） -->
+    <div id="local-mode-banner" class="hidden bg-vermilion/10 border border-vermilion/30 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2.5">
+      <p class="text-xs font-bold text-ink leading-snug">
+        現在この端末のみに保存される状態です（スプレッドシート未接続）
+      </p>
+      <button type="button" onclick="openSettingsModal(true)"
+        class="px-2.5 py-1.5 rounded-lg bg-vermilion text-white text-[11px] font-extrabold whitespace-nowrap shrink-0 cursor-pointer">
+        接続する
+      </button>
+    </div>
+
     <!-- 今日の一曲（ランダムルーレット） -->
     <section class="bg-surface border border-hairline rounded-2xl p-4 sm:p-5">
       <div class="flex items-center justify-between gap-3 mb-3.5">
@@ -637,7 +648,7 @@
         </div>
 
         <!-- DEV 開発用（GAS同期・データベース接続設定） -->
-        <details class="rounded-xl border border-hairline bg-paper p-4">
+        <details id="dev-settings-details" class="rounded-xl border border-hairline bg-paper p-4">
           <summary class="flex items-center justify-between cursor-pointer list-none">
             <div class="flex items-center gap-2">
               <span class="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-ink text-paper">DEV</span>
@@ -1015,11 +1026,14 @@
 
     function updateGasConnectionUI() {
       const input = document.getElementById('gas-url-input');
+      const banner = document.getElementById('local-mode-banner');
       if (input) input.value = state.gasUrl || '';
       if (state.gasUrl) {
         setSyncStatus('connected', 'スプレッドシート連携中');
+        if (banner) banner.classList.add('hidden');
       } else {
         setSyncStatus('local', 'ローカル保存モード');
+        if (banner) banner.classList.remove('hidden');
       }
     }
 
@@ -1028,7 +1042,13 @@
       setSyncStatus('syncing', '同期中...');
 
       try {
-        const res = await fetch(state.gasUrl, { method: 'GET' });
+        // iOS SafariのGETキャッシュで古い一覧が返るのを防ぐためタイムスタンプを付与
+        const sep = state.gasUrl.includes('?') ? '&' : '?';
+        const fetchUrl = `${state.gasUrl}${sep}_t=${Date.now()}`;
+        const res = await fetch(fetchUrl, {
+          method: 'GET',
+          cache: 'no-store'
+        });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
 
@@ -1082,6 +1102,7 @@
         const res = await fetch(state.gasUrl, {
           method: 'POST',
           mode: 'cors',
+          cache: 'no-store',
           redirect: 'follow',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: bodyStr
@@ -1093,6 +1114,7 @@
         await fetch(state.gasUrl, {
           method: 'POST',
           mode: 'no-cors',
+          cache: 'no-store',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: bodyStr
         });
@@ -1911,7 +1933,12 @@
       }
 
       const submitBtn = document.getElementById('single-submit-btn');
+      const submitTextEl = document.getElementById('single-submit-text');
+      const origBtnLabel = submitTextEl ? submitTextEl.textContent : '';
       submitBtn.disabled = true;
+      if (submitTextEl && state.gasUrl) {
+        submitTextEl.textContent = 'スプレッドシートに送信中...';
+      }
 
       try {
         localStorage.setItem(STORAGE_KEYS.LAST_MEMBER, member);
@@ -1941,8 +1968,6 @@
           }
           saveSongsToLocal();
           renderAll();
-          closeModal('add-modal');
-          showToast('曲情報を更新しました');
 
           if (state.gasUrl) {
             await postToGas({
@@ -1958,6 +1983,8 @@
               artwork
             });
           }
+          closeModal('add-modal');
+          showToast(state.gasUrl ? '曲情報を更新しました' : 'この端末にのみ更新しました（スプシ未接続）');
         } else {
           const newId = 'song-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
           const today = getTodayString();
@@ -1978,9 +2005,6 @@
           state.rouletteSong = newSong;
           saveSongsToLocal();
           renderAll();
-          closeModal('add-modal');
-          const weekLabel = formatWednesdayLabel(getSeminarWednesdayIso(targetDate));
-          showToast(`♪『${title}』を ${weekLabel} に共有しました`, 'music');
 
           if (state.gasUrl) {
             await postToGas({
@@ -1994,14 +2018,23 @@
               comment: sanitizeForSheets(comment),
               artwork
             });
-            setTimeout(() => syncSongsFromGas(false), 900);
+            await syncSongsFromGas(false);
+          }
+
+          closeModal('add-modal');
+          const weekLabel = formatWednesdayLabel(getSeminarWednesdayIso(targetDate));
+          if (state.gasUrl) {
+            showToast(`♪『${title}』を ${weekLabel} に共有しました`, 'music');
+          } else {
+            showToast(`この端末にのみ保存しました（スプシ未接続）`);
           }
         }
       } catch (e) {
         console.error(e);
-        showToast('保存処理中にエラーが発生しました');
+        showToast('スプレッドシートへの送信に失敗しました。通信環境を確認してください');
       } finally {
         submitBtn.disabled = false;
+        if (submitTextEl) submitTextEl.textContent = origBtnLabel || 'この曲を追加する';
       }
     }
 
@@ -2108,7 +2141,7 @@
     // ==========================================
     // 10. 設定モーダル（9人メンバー編集・GAS連携・共有リンク）
     // ==========================================
-    function openSettingsModal() {
+    function openSettingsModal(openDevSection = false) {
       const grid = document.getElementById('members-edit-grid');
       if (grid) {
         grid.innerHTML = state.members.map((name, idx) => `
@@ -2118,6 +2151,10 @@
               class="member-name-input w-full bg-transparent text-xs sm:text-sm font-bold text-ink focus:outline-none">
           </div>
         `).join('');
+      }
+      const devDetails = document.getElementById('dev-settings-details');
+      if (devDetails && openDevSection) {
+        devDetails.open = true;
       }
       updateGasConnectionUI();
       document.getElementById('settings-modal').classList.remove('hidden');
