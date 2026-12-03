@@ -217,6 +217,46 @@
     .toast-enter {
       animation: toastDrop 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
+
+    /* 共有完了マイクロモーション（レコード盤＋音符の軽快な飛翔） */
+    @keyframes shareDiscLaunch {
+      0% {
+        opacity: 0;
+        transform: translateY(14px) scale(0.72) rotate(-30deg);
+      }
+      22% {
+        opacity: 1;
+        transform: translateY(0px) scale(1.04) rotate(0deg);
+      }
+      68% {
+        opacity: 1;
+        transform: translateY(-2px) scale(1) rotate(200deg);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(48px, -34px) scale(0.65) rotate(360deg);
+      }
+    }
+    @keyframes shareNoteFloat {
+      0% {
+        opacity: 0;
+        transform: translate(0, 4px) scale(0.5);
+      }
+      32% {
+        opacity: 1;
+        transform: translate(var(--nx), var(--ny)) scale(1.08);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(calc(var(--nx) * 1.7), calc(var(--ny) - 16px)) scale(0.7);
+      }
+    }
+    .share-disc-motion {
+      animation: shareDiscLaunch 1.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .share-note-particle {
+      animation: shareNoteFloat 1.05s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-vermilion/15 selection:text-ink">
@@ -731,7 +771,8 @@
       SONGS: 'zemi_tune_songs_v1',
       MEMBERS: 'zemi_tune_members_v1',
       MY_APP: 'zemi_tune_my_app_v1',
-      LISTENED: 'zemi_tune_listened_v1'
+      LISTENED: 'zemi_tune_listened_v1',
+      LAST_MEMBER: 'zemi_tune_last_member_v1'
     };
 
     const DEFAULT_MEMBERS = [
@@ -987,14 +1028,24 @@
 
     function initUrlAutoFillListener() {
       const urlInput = document.getElementById('single-url-input');
-      if (!urlInput) return;
-      urlInput.addEventListener('paste', () => {
-        setTimeout(() => {
-          if (urlInput.value.trim().startsWith('http')) {
-            autoFillFromUrlInput(true);
+      if (urlInput) {
+        urlInput.addEventListener('paste', () => {
+          setTimeout(() => {
+            if (urlInput.value.trim().startsWith('http')) {
+              autoFillFromUrlInput(true);
+            }
+          }, 60);
+        });
+      }
+
+      const memberSelect = document.getElementById('single-member-select');
+      if (memberSelect) {
+        memberSelect.addEventListener('change', (e) => {
+          if (e.target.value) {
+            localStorage.setItem(STORAGE_KEYS.LAST_MEMBER, e.target.value);
           }
-        }, 60);
-      });
+        });
+      }
     }
 
     async function autoFillFromUrlInput(onlyIfEmpty = false) {
@@ -1087,7 +1138,35 @@
         } catch (e) {}
       }
 
-      // 3. Noembed 汎用フォールバック
+      // 3. Apple Music（iTunes公式 Lookup API）
+      if (url.includes('music.apple.com')) {
+        try {
+          const countryMatch = url.match(/music\.apple\.com\/([a-z]{2})\//i);
+          const country = countryMatch ? countryMatch[1].toLowerCase() : 'jp';
+          const trackIdMatch = url.match(/[?&]i=(\d+)/) || url.match(/\/song\/[^\/?#]+\/(\d+)/);
+          const albumIdMatch = url.match(/\/album\/[^\/?#]+\/(\d+)/);
+          const lookupId = trackIdMatch ? trackIdMatch[1] : (albumIdMatch ? albumIdMatch[1] : null);
+
+          if (lookupId) {
+            const res = await fetch(`https://itunes.apple.com/lookup?id=${lookupId}&country=${country}&entity=song`);
+            if (res.ok) {
+              const data = await res.json();
+              const results = Array.isArray(data.results) ? data.results : [];
+              const trackItem = results.find(r => r.wrapperType === 'track') || results[0];
+              if (trackItem) {
+                const rawArt = trackItem.artworkUrl100 || trackItem.artworkUrl60 || '';
+                return {
+                  title: String(trackItem.trackName || trackItem.collectionName || '').trim(),
+                  artist: String(trackItem.artistName || '').trim(),
+                  artwork: rawArt.replace(/\/\d+x\d+bb\./, '/600x600bb.')
+                };
+              }
+            }
+          }
+        } catch (e) {}
+      }
+
+      // 4. Noembed 汎用フォールバック
       try {
         const res = await fetch(`https://noembed.com/embed?url=${encodeURIComponent(url)}`);
         if (res.ok) {
@@ -1667,9 +1746,12 @@
       document.getElementById('slack-preview-area').classList.add('hidden');
       document.getElementById('autofetch-status').textContent = '';
 
-      const defaultMember = (state.filterMode !== 'all' && state.filterMode !== 'week')
-        ? state.filterMode
-        : state.members[0];
+      const savedLastMember = localStorage.getItem(STORAGE_KEYS.LAST_MEMBER);
+      const defaultMember = (savedLastMember && state.members.includes(savedLastMember))
+        ? savedLastMember
+        : ((state.filterMode !== 'all' && state.filterMode !== 'week')
+            ? state.filterMode
+            : state.members[0]);
       populateMemberSelect(defaultMember);
 
       document.getElementById('add-modal-title').textContent = 'おすすめ曲を追加';
@@ -1774,6 +1856,9 @@
       const submitBtn = document.getElementById('single-submit-btn');
       submitBtn.disabled = true;
 
+      // 選択したメンバー名を記憶
+      localStorage.setItem(STORAGE_KEYS.LAST_MEMBER, member);
+
       try {
         if (editId) {
           const idx = state.songs.findIndex(s => String(s.id) === editId);
@@ -1823,7 +1908,7 @@
           saveSongsToLocal();
           renderAll();
           closeModal('add-modal');
-          showToast('おすすめ曲を追加しました');
+          playShareRecordAnimation(`${title} をみんなに共有しました`);
 
           if (state.gasUrl) {
             await postToGas({
@@ -1981,7 +2066,7 @@
         const count = state.parsedSlackItems.length;
         state.parsedSlackItems = [];
         closeModal('add-modal');
-        showToast(`${count}曲を一括登録しました`);
+        playShareRecordAnimation(`${count}曲をみんなに共有しました`);
         if (state.gasUrl) syncSongsFromGas(false);
       } catch (e) {
         console.error(e);
@@ -2109,6 +2194,30 @@
       window.__toastTimer = setTimeout(() => {
         container.innerHTML = '';
       }, 2600);
+    }
+
+    function playShareRecordAnimation(labelText) {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      clearTimeout(window.__toastTimer);
+
+      container.innerHTML = `
+        <div class="share-disc-motion relative inline-flex items-center gap-2.5 bg-ink text-paper pl-2.5 pr-4 py-2 rounded-full shadow-xl border border-white/15 whitespace-nowrap">
+          <!-- ミニレコード盤 -->
+          <div class="w-6 h-6 rounded-full bg-surfaceSubtle/15 border border-white/25 flex items-center justify-center shrink-0">
+            <div class="w-2.5 h-2.5 rounded-full bg-vermilion border border-paper"></div>
+          </div>
+          <span class="text-xs sm:text-sm font-extrabold tracking-tight">${escapeHtml(labelText)}</span>
+
+          <!-- ふわっと浮き上がる音符パーティクル -->
+          <span style="--nx: -18px; --ny: -18px;" class="share-note-particle absolute -top-1 left-4 text-vermilion font-extrabold text-xs">♪</span>
+          <span style="--nx: 16px; --ny: -22px;" class="share-note-particle absolute -top-1 right-6 text-amber-400 font-extrabold text-xs">♫</span>
+        </div>
+      `;
+
+      window.__toastTimer = setTimeout(() => {
+        container.innerHTML = '';
+      }, 1300);
     }
 
     function getTodayString() {
