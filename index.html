@@ -1532,16 +1532,22 @@
 
         let cardCounter = 0;
         gridContainer.innerHTML = sortedKeys.map((wKey) => {
-          const items = groups.get(wKey);
+          const items = groups.get(wKey).slice().sort((a, b) => {
+            const da = String(a.date || '');
+            const db = String(b.date || '');
+            if (da !== db) return db.localeCompare(da);
+            return String(b.id || '').localeCompare(String(a.id || ''));
+          });
           const cardsHtml = items.map(s => buildSongCardHtml(s, cardCounter++)).join('');
           return `
             <div class="space-y-3">
-              <div class="flex items-center gap-2.5">
-                <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-surface border border-hairline text-ink">
-                  ${escapeHtml(formatWednesdayLabel(wKey))}
+              <div class="flex items-center gap-2.5 pt-1">
+                <span class="inline-flex items-center gap-1.5 font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-surface border border-hairline text-ink shrink-0">
+                  <span class="w-1.5 h-1.5 rounded-full bg-vermilion"></span>
+                  <span>${escapeHtml(formatWednesdayLabel(wKey))}</span>
                 </span>
                 <div class="h-px flex-1 bg-hairline"></div>
-                <span class="font-mono text-[11px] text-inkMuted">${items.length}曲</span>
+                <span class="font-mono text-[11px] text-inkMuted shrink-0">${items.length}曲</span>
               </div>
               <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
                 ${cardsHtml}
@@ -2008,7 +2014,8 @@
           saveSongsToLocal();
           renderAll();
           closeModal('add-modal');
-          showToast(`♪『${title}』を共有しました`, 'music');
+          const weekLabel = formatWednesdayLabel(getSeminarWednesdayIso(targetDate));
+          showToast(`♪『${title}』を ${weekLabel} に共有しました`, 'music');
 
           if (state.gasUrl) {
             await postToGas({
