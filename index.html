@@ -1276,37 +1276,37 @@
       const thumbHtml = artUrl
         ? `<img src="${escapeHtml(artUrl)}" alt="${escapeHtml(cleanTitle)}"
              onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"
-             class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl object-cover border border-hairline shrink-0">
-           <div style="display:none" class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-ink items-center justify-center shrink-0">
+             class="w-16 h-16 sm:w-16 sm:h-16 rounded-xl object-cover border border-hairline shrink-0">
+           <div style="display:none" class="w-16 h-16 sm:w-16 sm:h-16 rounded-xl bg-ink items-center justify-center shrink-0">
              <div class="w-6 h-6 rounded-full border-2 border-paper/40 flex items-center justify-center">
                <div class="w-2 h-2 rounded-full bg-vermilion"></div>
              </div>
            </div>`
-        : `<div class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-ink flex items-center justify-center shrink-0">
+        : `<div class="w-16 h-16 sm:w-16 sm:h-16 rounded-xl bg-ink flex items-center justify-center shrink-0">
              <div class="w-6 h-6 rounded-full border-2 border-paper/40 flex items-center justify-center">
                <div class="w-2 h-2 rounded-full bg-vermilion"></div>
              </div>
            </div>`;
 
       container.innerHTML = `
-        <div class="flex items-center justify-between gap-3">
-          <div class="flex items-center gap-3 min-w-0 flex-1">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-start sm:items-center gap-3 min-w-0 flex-1">
             ${thumbHtml}
             <div class="min-w-0 flex-1 space-y-0.5">
               <div class="flex items-center gap-1.5">
                 <span class="text-[11px] font-extrabold text-vermilion truncate">${escapeHtml(cleanMember)}</span>
-                ${song.date ? `<span class="font-mono text-[10px] text-inkMuted">${escapeHtml(formatShortDate(song.date))}</span>` : ''}
+                ${song.date ? `<span class="font-mono text-[10px] text-inkMuted shrink-0">${escapeHtml(formatShortDate(song.date))}</span>` : ''}
               </div>
-              <p class="text-sm sm:text-base font-extrabold text-ink truncate">${escapeHtml(cleanTitle)}</p>
+              <p class="text-sm sm:text-base font-extrabold text-ink leading-snug line-clamp-2 break-words">${escapeHtml(cleanTitle)}</p>
               <p class="text-xs font-medium text-inkMuted truncate">${escapeHtml(cleanArtist)}</p>
-              ${cleanComment ? `<p class="text-[11px] text-inkMuted/90 truncate pt-0.5">「${escapeHtml(cleanComment)}」</p>` : ''}
+              ${cleanComment ? `<p class="text-[11px] text-inkMuted/90 line-clamp-2 break-words pt-0.5">「${escapeHtml(cleanComment)}」</p>` : ''}
             </div>
           </div>
 
           <a href="${escapeHtml(playUrl)}" target="_blank" rel="noopener noreferrer" role="button"
             style="background-color: ${appCfg.color};"
-            class="inline-flex items-center gap-1 px-3.5 py-2.5 rounded-xl text-white text-xs sm:text-sm font-extrabold shadow-xs hover:opacity-92 shrink-0">
-            <span>${escapeHtml(appCfg.short)}で聴く</span>
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-white text-xs sm:text-sm font-extrabold shadow-sm hover:opacity-92 shrink-0">
+            <span>${escapeHtml(appCfg.label)}で聴く</span>
             <span>→</span>
           </a>
         </div>
@@ -1412,23 +1412,23 @@
       const artworkHtml = artUrl
         ? `<img src="${escapeHtml(artUrl)}" alt="${escapeHtml(cleanTitle)}" loading="lazy"
              onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"
-             class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-103">
+             class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105">
            <div style="display:none" class="w-full h-full bg-ink flex-col items-center justify-center p-4">
-             <div class="w-14 h-14 rounded-full border-2 border-paper/30 flex items-center justify-center">
-               <div class="w-4 h-4 rounded-full bg-vermilion border-2 border-paper"></div>
+             <div class="w-12 h-12 rounded-full border-2 border-paper/30 flex items-center justify-center">
+               <div class="w-3.5 h-3.5 rounded-full bg-vermilion border-2 border-paper"></div>
              </div>
            </div>`
         : `<div class="w-full h-full bg-ink flex flex-col items-center justify-center p-4">
-             <div class="w-14 h-14 rounded-full border-2 border-paper/30 flex items-center justify-center">
-               <div class="w-4 h-4 rounded-full bg-vermilion border-2 border-paper"></div>
+             <div class="w-12 h-12 rounded-full border-2 border-paper/30 flex items-center justify-center">
+               <div class="w-3.5 h-3.5 rounded-full bg-vermilion border-2 border-paper"></div>
              </div>
            </div>`;
 
       return `
         <article style="--stagger: ${Math.min(staggerIdx, 12)};"
-          class="card-enter group bg-surface border border-hairline rounded-2xl overflow-hidden flex flex-col shadow-2xs hover:shadow-md transition-shadow">
+          class="card-enter min-w-0 w-full group bg-surface border border-hairline rounded-2xl overflow-hidden flex flex-col shadow-sm hover:shadow-md transition-shadow">
           <!-- 正方形ジャケット（日付オーバーレイなし） -->
-          <div class="relative aspect-square w-full bg-surfaceSubtle overflow-hidden">
+          <div class="relative aspect-square w-full bg-surfaceSubtle overflow-hidden shrink-0">
             <a href="${escapeHtml(playUrl)}" target="_blank" rel="noopener noreferrer" class="block w-full h-full">
               ${artworkHtml}
             </a>
@@ -1436,10 +1436,10 @@
             <!-- 右上：聴いたよチェック＆編集ボタン -->
             <div class="absolute top-2 right-2 flex items-center gap-1.5">
               <button type="button" onclick="toggleListened('${safeId}', this, event)" title="${isListened ? '視聴済み' : '聴いたらチェック'}"
-                class="w-7 h-7 rounded-full backdrop-blur-md border flex items-center justify-center cursor-pointer shadow-xs ${
+                class="w-7 h-7 rounded-full backdrop-blur-sm border flex items-center justify-center cursor-pointer shadow-sm ${
                   isListened
                     ? 'bg-forest text-white border-forest'
-                    : 'bg-surface/85 hover:bg-surface text-inkMuted border-hairline'
+                    : 'bg-surface/90 hover:bg-surface text-inkMuted border-hairline'
                 }">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
@@ -1447,7 +1447,7 @@
               </button>
 
               <button type="button" onclick="openEditModal('${safeId}')" title="編集・削除"
-                class="w-7 h-7 rounded-full bg-surface/85 hover:bg-surface backdrop-blur-md border border-hairline text-inkMuted hover:text-ink flex items-center justify-center cursor-pointer shadow-xs">
+                class="w-7 h-7 rounded-full bg-surface/90 hover:bg-surface backdrop-blur-sm border border-hairline text-inkMuted hover:text-ink flex items-center justify-center cursor-pointer shadow-sm">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" />
                 </svg>
@@ -1456,31 +1456,31 @@
           </div>
 
           <!-- 曲情報 -->
-          <div class="p-3 sm:p-3.5 flex-1 flex flex-col justify-between gap-2.5">
+          <div class="p-2.5 sm:p-3.5 flex-1 min-w-0 flex flex-col justify-between gap-2">
             <div class="space-y-1 min-w-0">
-              <span class="inline-block text-[10px] sm:text-[11px] font-extrabold text-vermilion bg-vermilion/8 px-2 py-0.5 rounded-md truncate max-w-full">
+              <span class="inline-block text-[10px] sm:text-[11px] font-extrabold text-vermilion bg-vermilion/10 px-2 py-0.5 rounded-md truncate max-w-full">
                 ${escapeHtml(cleanMember)}
               </span>
-              <h3 class="text-xs sm:text-sm font-extrabold text-ink leading-snug line-clamp-2">
+              <h3 class="text-xs sm:text-sm font-extrabold text-ink leading-snug line-clamp-2 break-words">
                 ${escapeHtml(cleanTitle)}
               </h3>
               <p class="text-[11px] sm:text-xs font-medium text-inkMuted truncate">
                 ${escapeHtml(cleanArtist)}
               </p>
               ${cleanComment
-                ? `<p class="text-[11px] text-inkMuted/90 bg-paper rounded-lg px-2 py-1.5 leading-relaxed line-clamp-2 mt-1">${escapeHtml(cleanComment)}</p>`
+                ? `<p class="text-[11px] text-inkMuted/90 bg-paper rounded-lg px-2 py-1.5 leading-relaxed line-clamp-2 break-words mt-1">${escapeHtml(cleanComment)}</p>`
                 : ''
               }
             </div>
 
             <!-- 最下部：左に日付、右に再生アプリカラーの「聴く →」ボタン -->
-            <div class="pt-2 border-t border-hairline/70 flex items-center justify-between gap-2">
-              <span class="font-mono text-[11px] font-medium text-inkMuted truncate">
+            <div class="pt-2 border-t border-hairline/70 flex items-center justify-between gap-1.5 min-w-0">
+              <span class="font-mono text-[10px] sm:text-[11px] font-medium text-inkMuted whitespace-nowrap">
                 ${escapeHtml(shortDate)}
               </span>
               <a href="${escapeHtml(playUrl)}" target="_blank" rel="noopener noreferrer" role="button"
                 style="background-color: ${appCfg.color};"
-                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-white text-[11px] sm:text-xs font-extrabold shadow-2xs hover:opacity-90 shrink-0">
+                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-white text-[11px] sm:text-xs font-extrabold shadow-sm hover:opacity-90 whitespace-nowrap shrink-0">
                 <span>聴く</span>
                 <span>→</span>
               </a>
