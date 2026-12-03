@@ -233,7 +233,6 @@
           </div>
           <div class="flex items-baseline gap-2 min-w-0">
             <h1 class="text-base sm:text-xl font-extrabold tracking-tight text-ink whitespace-nowrap">Zemi Tune</h1>
-            <span class="hidden md:inline text-xs font-medium text-inkMuted truncate">Seminar Listening Archive · 9 Members</span>
           </div>
         </div>
 
@@ -1491,6 +1490,7 @@
               </div>
 
               <!-- 中段：正方形ジャケット（スマホ縦2列でも映えるレコードスリーブ風） -->
+              <!-- 中段：正方形ジャケット（日付被りなしのクリーン表示） -->
               <div class="relative w-full aspect-square rounded-xl overflow-hidden border border-hairline bg-surfaceSubtle">
                 ${song.artwork
                   ? `<img src="${escapeHtml(song.artwork)}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"
@@ -1506,11 +1506,6 @@
                        </div>
                      </div>`
                 }
-                ${song.date ? `
-                  <span class="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-ink/75 backdrop-blur-xs font-mono text-[9px] sm:text-[10px] text-paper">
-                    ${escapeHtml(song.date)}
-                  </span>
-                ` : ''}
               </div>
 
               <!-- 曲名・アーティスト -->
@@ -1531,12 +1526,16 @@
               ` : ''}
             </div>
 
-            <!-- 最下部：選択中のアプリで聴くボタンのみ -->
-            <div class="pt-0.5">
+            <!-- 最下部：左に日付・右に再生アプリカラーの「聴く→」ボタン -->
+            <div class="pt-1.5 border-t border-hairline/70 flex items-center justify-between gap-2">
+              <span class="font-mono text-[10px] sm:text-[11px] font-medium text-inkMuted truncate">
+                ${escapeHtml(song.date || '')}
+              </span>
               <a href="${escapeHtml(primaryUrl)}" target="_blank" rel="noopener noreferrer" role="button"
-                class="ripple-btn flex items-center justify-center gap-1.5 w-full py-2 sm:py-2.5 px-2.5 rounded-xl bg-ink hover:bg-ink/88 text-paper text-[11px] sm:text-xs font-extrabold">
-                <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${currentAppInfo.color}"></span>
-                <span class="truncate">${escapeHtml(currentAppInfo.label)} で聴く</span>
+                style="background-color: ${currentAppInfo.color}"
+                class="ripple-btn inline-flex items-center justify-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg text-white text-[11px] sm:text-xs font-extrabold shadow-2xs shrink-0 hover:opacity-90">
+                <span>聴く</span>
+                <span aria-hidden="true">→</span>
               </a>
             </div>
           </article>
@@ -1625,6 +1624,371 @@
       textArea.select();
       document.execCommand('copy');
       showToast('プレイリスト用テキストをコピーしました');
+    }
+
+    // ==========================================
+    // 曲の追加・編集・削除・Slack一括取込モーダル
+    // ==========================================
+    function populateMemberSelect(selectedValue = '') {
+      const select = document.getElementById('single-member-select');
+      if (!select) return;
+      const list = [...state.members];
+      if (selectedValue && !list.includes(selectedValue)) {
+        list.unshift(selectedValue);
+      }
+      select.innerHTML = list.map(m =>
+        `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`
+      ).join('');
+      if (selectedValue) {
+        select.value = selectedValue;
+      }
+    }
+
+    function getAddModalSnapshot() {
+      return JSON.stringify({
+        member: document.getElementById('single-member-select')?.value || '',
+        url: document.getElementById('single-url-input')?.value || '',
+        title: document.getElementById('single-title-input')?.value || '',
+        artist: document.getElementById('single-artist-input')?.value || '',
+        comment: document.getElementById('single-comment-input')?.value || '',
+        slack: document.getElementById('slack-raw-textarea')?.value || ''
+      });
+    }
+
+    function openAddModal() {
+      document.getElementById('edit-song-id').value = '';
+      document.getElementById('edit-song-row-index').value = '';
+      document.getElementById('single-artwork-input').value = '';
+      document.getElementById('single-url-input').value = '';
+      document.getElementById('single-title-input').value = '';
+      document.getElementById('single-artist-input').value = '';
+      document.getElementById('single-comment-input').value = '';
+      document.getElementById('slack-raw-textarea').value = '';
+      document.getElementById('slack-preview-area').classList.add('hidden');
+      document.getElementById('autofetch-status').textContent = '';
+
+      const defaultMember = (state.filterMode !== 'all' && state.filterMode !== 'week')
+        ? state.filterMode
+        : state.members[0];
+      populateMemberSelect(defaultMember);
+
+      document.getElementById('add-modal-title').textContent = 'おすすめ曲を追加';
+      document.getElementById('single-submit-text').textContent = 'この曲を追加する';
+      document.getElementById('add-mode-tabs').classList.remove('hidden');
+      document.getElementById('delete-song-btn').classList.add('hidden');
+
+      switchAddTab('single');
+      addModalInitialSnapshot = getAddModalSnapshot();
+      document.getElementById('add-modal').classList.remove('hidden');
+    }
+
+    function openEditModal(songId) {
+      const song = state.songs.find(s => String(s.id) === String(songId));
+      if (!song) return;
+
+      document.getElementById('edit-song-id').value = String(song.id || '');
+      document.getElementById('edit-song-row-index').value = String(song.rowIndex || '');
+      document.getElementById('single-artwork-input').value = song.artwork || '';
+      document.getElementById('single-url-input').value = song.url || '';
+      document.getElementById('single-title-input').value = displayCleanText(song.title);
+      document.getElementById('single-artist-input').value = displayCleanText(song.artist);
+      document.getElementById('single-comment-input').value = displayCleanText(song.comment);
+      document.getElementById('autofetch-status').textContent = '';
+
+      populateMemberSelect(displayCleanText(song.member));
+
+      document.getElementById('add-modal-title').textContent = '曲情報を編集';
+      document.getElementById('single-submit-text').textContent = '変更を保存する';
+      document.getElementById('add-mode-tabs').classList.add('hidden');
+      document.getElementById('delete-song-btn').classList.remove('hidden');
+
+      switchAddTab('single');
+      addModalInitialSnapshot = getAddModalSnapshot();
+      document.getElementById('add-modal').classList.remove('hidden');
+    }
+
+    function requestCloseAddModal() {
+      if (getAddModalSnapshot() !== addModalInitialSnapshot) {
+        document.getElementById('confirm-discard-modal').classList.remove('hidden');
+        return;
+      }
+      closeModal('add-modal');
+    }
+
+    function cancelDiscardAddModal() {
+      document.getElementById('confirm-discard-modal').classList.add('hidden');
+    }
+
+    function confirmDiscardAddModal() {
+      document.getElementById('confirm-discard-modal').classList.add('hidden');
+      closeModal('add-modal');
+    }
+
+    function closeModal(modalId) {
+      const el = document.getElementById(modalId);
+      if (el) el.classList.add('hidden');
+    }
+
+    function switchAddTab(tab) {
+      const singleBtn = document.getElementById('tab-btn-single');
+      const slackBtn = document.getElementById('tab-btn-slack');
+      const singlePanel = document.getElementById('panel-single');
+      const slackPanel = document.getElementById('panel-slack');
+
+      if (tab === 'single') {
+        singlePanel.classList.remove('hidden');
+        slackPanel.classList.add('hidden');
+        singleBtn.className = 'pb-2.5 text-xs sm:text-sm font-extrabold border-b-2 border-vermilion text-ink cursor-pointer';
+        slackBtn.className = 'pb-2.5 text-xs sm:text-sm font-bold border-b-2 border-transparent text-inkMuted hover:text-ink cursor-pointer';
+      } else {
+        singlePanel.classList.add('hidden');
+        slackPanel.classList.remove('hidden');
+        slackBtn.className = 'pb-2.5 text-xs sm:text-sm font-extrabold border-b-2 border-vermilion text-ink cursor-pointer';
+        singleBtn.className = 'pb-2.5 text-xs sm:text-sm font-bold border-b-2 border-transparent text-inkMuted hover:text-ink cursor-pointer';
+      }
+    }
+
+    async function submitSingleSong() {
+      const editId = document.getElementById('edit-song-id').value.trim();
+      const rowIndex = document.getElementById('edit-song-row-index').value.trim();
+      const member = document.getElementById('single-member-select').value.trim() || state.members[0];
+      const url = document.getElementById('single-url-input').value.trim();
+      const titleInput = document.getElementById('single-title-input');
+      const artistInput = document.getElementById('single-artist-input');
+      const title = titleInput.value.trim();
+      const artist = artistInput.value.trim();
+      const comment = document.getElementById('single-comment-input').value.trim();
+      const artwork = document.getElementById('single-artwork-input').value.trim();
+
+      if (!title) {
+        triggerShake(titleInput);
+        showToast('曲名を入力してください');
+        return;
+      }
+      if (!artist) {
+        triggerShake(artistInput);
+        showToast('アーティスト名を入力してください');
+        return;
+      }
+
+      const submitBtn = document.getElementById('single-submit-btn');
+      submitBtn.disabled = true;
+
+      try {
+        if (editId) {
+          const idx = state.songs.findIndex(s => String(s.id) === editId);
+          if (idx !== -1) {
+            state.songs[idx] = {
+              ...state.songs[idx],
+              member,
+              title,
+              artist,
+              url,
+              comment,
+              artwork
+            };
+          }
+          saveSongsToLocal();
+          renderAll();
+          closeModal('add-modal');
+          showToast('曲情報を更新しました');
+
+          if (state.gasUrl) {
+            await postToGas({
+              action: 'update',
+              id: editId,
+              rowIndex,
+              member: sanitizeForSheets(member),
+              title: sanitizeForSheets(title),
+              artist: sanitizeForSheets(artist),
+              url,
+              comment: sanitizeForSheets(comment),
+              artwork
+            });
+          }
+        } else {
+          const newId = 'song-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+          const today = getTodayString();
+          const newSong = {
+            id: newId,
+            date: today,
+            member,
+            title,
+            artist,
+            url,
+            comment,
+            artwork
+          };
+          state.songs.unshift(newSong);
+          saveSongsToLocal();
+          renderAll();
+          closeModal('add-modal');
+          showToast('おすすめ曲を追加しました');
+
+          if (state.gasUrl) {
+            await postToGas({
+              action: 'create',
+              id: newId,
+              date: today,
+              member: sanitizeForSheets(member),
+              title: sanitizeForSheets(title),
+              artist: sanitizeForSheets(artist),
+              url,
+              comment: sanitizeForSheets(comment),
+              artwork
+            });
+            syncSongsFromGas(false);
+          }
+        }
+      } catch (e) {
+        console.error(e);
+        showToast('スプレッドシートへの保存中にエラーが発生しました');
+      } finally {
+        submitBtn.disabled = false;
+      }
+    }
+
+    async function deleteCurrentSong() {
+      const editId = document.getElementById('edit-song-id').value.trim();
+      const rowIndex = document.getElementById('edit-song-row-index').value.trim();
+      if (!editId) return;
+
+      state.songs = state.songs.filter(s => String(s.id) !== editId);
+      saveSongsToLocal();
+      renderAll();
+      closeModal('add-modal');
+      showToast('曲を削除しました');
+
+      if (state.gasUrl) {
+        try {
+          await postToGas({ action: 'delete', id: editId, rowIndex });
+        } catch (e) {
+          console.error(e);
+        }
+      }
+    }
+
+    async function parseSlackTextPreview() {
+      const raw = document.getElementById('slack-raw-textarea').value.trim();
+      if (!raw) {
+        triggerShake(document.getElementById('slack-raw-textarea'));
+        showToast('Slackの文面を貼り付けてください');
+        return;
+      }
+
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const urlRegex = /(https?:\/\/[^\s<>]+)/g;
+      const items = [];
+      let currentMember = state.members[0];
+      let pendingComments = [];
+
+      for (const line of lines) {
+        const matchedMember = state.members.find(m => line.startsWith(m));
+        if (matchedMember && line.length <= matchedMember.length + 12) {
+          currentMember = matchedMember;
+          pendingComments = [];
+          continue;
+        }
+
+        const urls = line.match(urlRegex);
+        if (urls && urls.length > 0) {
+          const textWithoutUrl = line.replace(urlRegex, '').trim();
+          if (textWithoutUrl) pendingComments.push(textWithoutUrl);
+          for (const u of urls) {
+            items.push({
+              member: currentMember,
+              url: u,
+              comment: pendingComments.join(' '),
+              title: '',
+              artist: '',
+              artwork: ''
+            });
+          }
+          pendingComments = [];
+        } else if (!/^\d{1,2}:\d{2}$/.test(line)) {
+          pendingComments.push(line);
+        }
+      }
+
+      if (items.length === 0) {
+        showToast('URLが含まれる投稿が見つかりませんでした');
+        return;
+      }
+
+      const previewArea = document.getElementById('slack-preview-area');
+      const previewList = document.getElementById('slack-preview-list');
+      previewArea.classList.remove('hidden');
+      previewList.innerHTML = `<p class="text-xs text-inkMuted">曲情報を取得中（${items.length}件）...</p>`;
+
+      for (const item of items) {
+        const meta = await fetchMetadataFromUrl(item.url);
+        item.title = (meta && meta.title) ? meta.title : 'タイトル未取得';
+        item.artist = (meta && meta.artist) ? meta.artist : 'アーティスト不明';
+        item.artwork = (meta && meta.artwork) ? meta.artwork : '';
+      }
+
+      state.parsedSlackItems = items;
+      previewList.innerHTML = items.map((it, idx) => `
+        <div class="bg-paper border border-hairline rounded-lg p-2.5 flex items-center justify-between gap-2 text-xs">
+          <div class="min-w-0 flex-1">
+            <span class="px-1.5 py-0.5 rounded bg-surfaceSubtle font-extrabold text-[10px]">${escapeHtml(it.member)}</span>
+            <p class="font-extrabold text-ink truncate mt-1">${escapeHtml(it.title)}</p>
+            <p class="text-inkMuted truncate">${escapeHtml(it.artist)}</p>
+          </div>
+          <span class="font-mono text-[10px] text-inkMuted shrink-0">#${idx + 1}</span>
+        </div>
+      `).join('');
+    }
+
+    async function confirmSlackImport() {
+      if (!state.parsedSlackItems || state.parsedSlackItems.length === 0) return;
+      const btn = document.getElementById('slack-import-btn');
+      btn.disabled = true;
+
+      const today = getTodayString();
+      try {
+        for (const item of state.parsedSlackItems) {
+          const newId = 'song-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+          const songObj = {
+            id: newId,
+            date: today,
+            member: item.member,
+            title: item.title,
+            artist: item.artist,
+            url: item.url,
+            comment: item.comment,
+            artwork: item.artwork
+          };
+          state.songs.unshift(songObj);
+
+          if (state.gasUrl) {
+            await postToGas({
+              action: 'create',
+              id: newId,
+              date: today,
+              member: sanitizeForSheets(item.member),
+              title: sanitizeForSheets(item.title),
+              artist: sanitizeForSheets(item.artist),
+              url: item.url,
+              comment: sanitizeForSheets(item.comment),
+              artwork: item.artwork
+            });
+          }
+        }
+
+        saveSongsToLocal();
+        renderAll();
+        const count = state.parsedSlackItems.length;
+        state.parsedSlackItems = [];
+        closeModal('add-modal');
+        showToast(`${count}曲を一括登録しました`);
+        if (state.gasUrl) syncSongsFromGas(false);
+      } catch (e) {
+        console.error(e);
+        showToast('一括登録中にエラーが発生しました');
+      } finally {
+        btn.disabled = false;
+      }
     }
 
     // ==========================================
