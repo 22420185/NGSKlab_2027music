@@ -49,7 +49,7 @@
 </head>
 <body class="min-h-screen flex flex-col pb-28">
 
-  <!-- ==================== 1. GAS未設定時のデモモードバナー ==================== -->
+  <!-- ==================== 1. GAS未設定時のローカル保存モードバナー ==================== -->
   <div id="demo-banner" class="hidden bg-amber-50 border-b border-amber-200 px-4 py-2.5">
     <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
       <div class="flex items-center gap-2 text-amber-900 font-medium">
@@ -79,7 +79,7 @@
               <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slateDark">Zemi Tune</h1>
               <span id="sync-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
                 <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
-                <span id="sync-status-text">ローカル保存モード</span>
+                <span id="sync-status-text">読み込み中...</span>
               </span>
             </div>
             <p class="text-[11px] text-slate-500 hidden sm:block">ゼミ8人の推し曲を、自分の音楽アプリでワンタップ検索・再生</p>
@@ -247,7 +247,9 @@
           1 / 8
         </span>
         <div id="seq-artwork-wrap" class="w-10 h-10 rounded-lg overflow-hidden bg-slate-800 shrink-0 flex items-center justify-center">
-          <!-- JSで画像またはプレースホルダー挿入 -->
+          <svg class="w-5 h-5 text-accentYellow" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+          </svg>
         </div>
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-2">
@@ -292,7 +294,7 @@
     </div>
   </div>
 
-  <!-- ==================== 5. モーダル：曲の追加・編集（シンプル・確実入力フォーム） ==================== -->
+  <!-- ==================== 5. モーダル：曲の追加・編集 ==================== -->
   <div id="add-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-slate-200 max-w-xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
       <!-- ヘッダー -->
@@ -333,7 +335,7 @@
           </div>
           <div>
             <label class="block text-xs font-bold text-slateDark mb-1">アーティスト名 <span class="text-red-500">*</span></label>
-            <input id="single-artist-input" type="text" placeholder="例：Vaundy"
+            <input id="single-artist-input" type="text" placeholder="例：Vaundy / =LOVE"
               class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-accentYellow">
           </div>
         </div>
@@ -529,10 +531,10 @@
   <!-- ==================== JAVASCRIPT ロジック ==================== -->
   <script>
     /**
-     * Zemi Tune（シンプル・確実版）
-     * - URLからの不安定な外部APIスクレイピングは行わず、入力された「曲名・アーティスト名・URL」を確実に保存
-     * - 「曲名 + アーティスト名」から全6音楽アプリの検索URLを100%確実に生成
+     * 【任意設定】ここにデプロイ済みのGAS WebアプリURLを直接書き込んでおくと、
+     * URLパラメータ（?gas=...）や初回設定なしでも最初から全員スプレッドシートに接続されます。
      */
+    const DEFAULT_GAS_URL = '';
 
     // 音楽アプリ定義
     const APP_CONFIG = {
@@ -606,20 +608,100 @@
       'メンバー5', 'メンバー6', 'メンバー7', 'メンバー8'
     ];
 
-    // URLからどの音楽サービスで共有されたかを判定
-    function detectSourceApp(url) {
-      if (!url) return null;
-      const u = String(url).toLowerCase();
-      if (u.includes('open.spotify.com')) return APP_CONFIG.spotify;
-      if (u.includes('music.apple.com')) return APP_CONFIG.appleMusic;
-      if (u.includes('music.youtube.com')) return APP_CONFIG.youtubeMusic;
-      if (u.includes('youtube.com') || u.includes('youtu.be')) return APP_CONFIG.youtube;
-      if (u.includes('music.line.me')) return APP_CONFIG.lineMusic;
-      if (u.includes('music.amazon')) return APP_CONFIG.amazonMusic;
-      return { key: 'other', shortLabel: '共有リンク', color: '#64748B', badgeClass: 'bg-slate-100 text-slate-700 border-slate-200' };
+    // アプリ全体の状態管理
+    const state = {
+      gasUrl: '',
+      myApp: 'spotify',
+      members: [...DEFAULT_MEMBERS],
+      songs: [],
+      listenedIds: new Set(),
+      filterMode: 'ALL', // 'ALL' | 'WEEK' | 'MEMBER:名前'
+      searchQuery: '',
+      isLoading: false,
+      editingSongId: null,
+      editingRowIndex: null,
+      deleteConfirmArmed: false,
+      seqSession: {
+        active: false,
+        queue: [],
+        index: 0
+      }
+    };
+
+    // ==================== 1. 初期化 & ローカルデータ管理 ====================
+    function initApp() {
+      // URLパラメータ（?gas=...）の取得と自動保存
+      const params = new URLSearchParams(window.location.search);
+      const urlGasParam = params.get('gas');
+      if (urlGasParam && urlGasParam.trim().startsWith('http')) {
+        localStorage.setItem(STORAGE_KEYS.GAS_URL, urlGasParam.trim());
+      }
+
+      // GAS URLの復元（URLパラメータ > localStorage > DEFAULT_GAS_URL）
+      state.gasUrl = (urlGasParam && urlGasParam.trim()) ||
+        localStorage.getItem(STORAGE_KEYS.GAS_URL) ||
+        DEFAULT_GAS_URL ||
+        '';
+
+      // 自分の音楽アプリ設定の復元
+      const savedApp = localStorage.getItem(STORAGE_KEYS.MY_APP);
+      if (savedApp && APP_CONFIG[savedApp]) {
+        state.myApp = savedApp;
+      }
+      const appSelect = document.getElementById('my-app-select');
+      appSelect.value = state.myApp;
+      updateSelectedAppDot();
+
+      appSelect.addEventListener('change', (e) => {
+        state.myApp = e.target.value;
+        localStorage.setItem(STORAGE_KEYS.MY_APP, state.myApp);
+        updateSelectedAppDot();
+        renderAll();
+        if (state.seqSession.active) {
+          updateSequentialBar();
+        }
+        showToast(`再生アプリを「${APP_CONFIG[state.myApp].label}」に切り替えました`);
+      });
+
+      // 8人メンバー名の復元
+      try {
+        const savedMembers = JSON.parse(localStorage.getItem(STORAGE_KEYS.MEMBERS));
+        if (Array.isArray(savedMembers) && savedMembers.length > 0) {
+          state.members = savedMembers;
+        }
+      } catch (e) {}
+
+      // 視聴済みIDリストの復元
+      try {
+        const savedListened = JSON.parse(localStorage.getItem(STORAGE_KEYS.LISTENED_IDS));
+        if (Array.isArray(savedListened)) {
+          state.listenedIds = new Set(savedListened);
+        }
+      } catch (e) {}
+
+      // 検索バーのイベント登録
+      const searchInput = document.getElementById('search-input');
+      searchInput.addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        document.getElementById('clear-search-btn').classList.toggle('hidden', !state.searchQuery);
+        renderAll();
+      });
+
+      // GAS接続有無に応じて初回データ読み込み
+      if (state.gasUrl) {
+        syncSongsFromGas(false);
+      } else {
+        loadLocalSongs();
+        updateSyncBadge('demo');
+        renderAll();
+      }
     }
 
-    // 日付文字列生成（yyyy-MM-dd）
+    function updateSelectedAppDot() {
+      const appInfo = APP_CONFIG[state.myApp] || APP_CONFIG.spotify;
+      document.getElementById('selected-app-dot').style.backgroundColor = appInfo.color;
+    }
+
     function formatDateYMD(dateObj) {
       const y = dateObj.getFullYear();
       const m = String(dateObj.getMonth() + 1).padStart(2, '0');
@@ -633,7 +715,6 @@
       return formatDateYMD(d);
     }
 
-    // GAS未設定時に初期表示するサンプルデータ
     function createDemoSongs() {
       return [
         {
@@ -684,26 +765,53 @@
       ];
     }
 
-    // アプリ全体の状態管理
-    const state = {
-      gasUrl: '',
-      myApp: 'spotify',
-      members: [...DEFAULT_MEMBERS],
-      songs: [],
-      listenedIds: new Set(),
-      filterMode: 'ALL', // 'ALL' | 'WEEK' | 'MEMBER:名前'
-      searchQuery: '',
-      isLoading: false,
-      editingSongId: null,
-      editingRowIndex: null,
-      deleteConfirmArmed: false,
-      seqSession: {
-        active: false,
-        queue: [],
-        index: 0
+    function loadLocalSongs() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.LOCAL_SONGS);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            state.songs = parsed;
+            return;
+          }
+        }
+      } catch (e) {}
+      state.songs = createDemoSongs();
+      localStorage.setItem(STORAGE_KEYS.LOCAL_SONGS, JSON.stringify(state.songs));
+    }
+
+    // ==================== 2. GAS通信（GET / POST） ====================
+    function stripLeadingQuote(val) {
+      return String(val || '').replace(/^'/, '');
+    }
+
+    async function syncSongsFromGas(showNotification = false) {
+      if (!state.gasUrl) {
+        loadLocalSongs();
+        updateSyncBadge('demo');
+        renderAll();
+        if (showNotification) {
+          showToast('GAS URLが未設定のためローカルデータを表示しています', 'error');
+          openSettingsModal();
+        }
+        return;
       }
-    };
-// ... existing code ... -->
+
+      const syncIcon = document.getElementById('sync-icon');
+      const loadingEl = document.getElementById('loading-state');
+      syncIcon.classList.add('animate-spin');
+      updateSyncBadge('syncing');
+
+      if (state.songs.length === 0) {
+        loadingEl.classList.remove('hidden');
+      }
+
+      try {
+        const res = await fetch(state.gasUrl, { method: 'GET' });
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        const data = await res.json();
         if (!Array.isArray(data)) {
           throw new Error('GASからの応答が配列形式ではありません');
         }
@@ -712,15 +820,33 @@
           id: item.id || `gas-${idx}`,
           rowIndex: item.rowIndex || null,
           date: item.date || formatDateYMD(new Date()),
-          member: item.member || 'メンバー',
-          title: item.title || '曲名未入力',
-          artist: item.artist || 'アーティスト未入力',
+          member: stripLeadingQuote(item.member) || 'メンバー',
+          title: stripLeadingQuote(item.title) || '曲名未入力',
+          artist: stripLeadingQuote(item.artist) || 'アーティスト未入力',
           url: item.url || '',
-          comment: item.comment || ''
+          comment: stripLeadingQuote(item.comment) || ''
         }));
 
         updateSyncBadge('synced');
-// ... existing code ... -->
+        renderAll();
+
+        if (showNotification) {
+          showToast(`スプレッドシートと同期しました（${state.songs.length}曲）`);
+        }
+      } catch (err) {
+        console.error('GAS GET Error:', err);
+        updateSyncBadge('error');
+        if (state.songs.length === 0) {
+          loadLocalSongs();
+        }
+        renderAll();
+        showToast('GASからのデータ読み込みに失敗しました。URLと公開設定を確認してください。', 'error');
+      } finally {
+        syncIcon.classList.remove('animate-spin');
+        loadingEl.classList.add('hidden');
+      }
+    }
+
     /**
      * スプレッドシートの数式エラー（=LOVE など先頭の =, +, -, @）を防ぐエスケープ
      */
@@ -812,7 +938,239 @@
     }
 
     function updateSyncBadge(status) {
-// ... existing code ... -->
+      const dot = document.getElementById('sync-status-dot');
+      const text = document.getElementById('sync-status-text');
+      const banner = document.getElementById('demo-banner');
+
+      if (status === 'synced') {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        text.textContent = 'スプレッドシート同期中';
+        banner.classList.add('hidden');
+      } else if (status === 'syncing') {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+        text.textContent = '同期中...';
+      } else if (status === 'error') {
+        dot.className = 'w-2 h-2 rounded-full bg-red-500';
+        text.textContent = 'GAS接続エラー';
+        banner.classList.remove('hidden');
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        text.textContent = 'ローカル保存モード';
+        banner.classList.remove('hidden');
+      }
+    }
+
+    // ==================== 3. リンク判定・フィルタリングロジック ====================
+    function detectSourceApp(url) {
+      if (!url) return null;
+      const u = String(url).toLowerCase();
+      if (u.includes('open.spotify.com')) return APP_CONFIG.spotify;
+      if (u.includes('music.apple.com')) return APP_CONFIG.appleMusic;
+      if (u.includes('music.youtube.com')) return APP_CONFIG.youtubeMusic;
+      if (u.includes('youtube.com') || u.includes('youtu.be')) return APP_CONFIG.youtube;
+      if (u.includes('music.line.me')) return APP_CONFIG.lineMusic;
+      if (u.includes('music.amazon')) return APP_CONFIG.amazonMusic;
+      return { key: 'other', shortLabel: '共有リンク', color: '#64748B', badgeClass: 'bg-slate-100 text-slate-700 border-slate-200' };
+    }
+
+    function resolveSongPlayUrl(song, appKey) {
+      const appInfo = APP_CONFIG[appKey] || APP_CONFIG.spotify;
+      const sourceApp = detectSourceApp(song.url);
+      if (song.url && sourceApp && sourceApp.key === appInfo.key) {
+        return song.url;
+      }
+      const query = `${song.title} ${song.artist}`.trim();
+      return appInfo.searchUrl(query);
+    }
+
+    function isWithinLast7Days(dateStr) {
+      if (!dateStr) return false;
+      const target = new Date(dateStr + 'T00:00:00');
+      if (isNaN(target.getTime())) return false;
+      const now = new Date();
+      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const diffDays = (todayStart - target) / (1000 * 60 * 60 * 24);
+      return diffDays >= -1 && diffDays <= 7;
+    }
+
+    function getMergedMemberList() {
+      const list = [...state.members];
+      state.songs.forEach(s => {
+        if (s.member && !list.includes(s.member)) {
+          list.push(s.member);
+        }
+      });
+      return list;
+    }
+
+    function getFilteredSongs() {
+      return state.songs.filter(song => {
+        if (state.filterMode === 'WEEK') {
+          if (!isWithinLast7Days(song.date)) return false;
+        } else if (state.filterMode.startsWith('MEMBER:')) {
+          const targetMember = state.filterMode.slice('MEMBER:'.length);
+          if (song.member !== targetMember) return false;
+        }
+
+        if (state.searchQuery.trim()) {
+          const q = state.searchQuery.trim().toLowerCase();
+          const haystack = `${song.title} ${song.artist} ${song.member} ${song.comment}`.toLowerCase();
+          if (!haystack.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function setFilterMode(mode) {
+      state.filterMode = mode;
+      renderAll();
+    }
+
+    function clearSearch() {
+      state.searchQuery = '';
+      document.getElementById('search-input').value = '';
+      document.getElementById('clear-search-btn').classList.add('hidden');
+      renderAll();
+    }
+
+    function resetFilters() {
+      state.filterMode = 'ALL';
+      clearSearch();
+    }
+
+    function markSongListened(songId) {
+      state.listenedIds.add(songId);
+      localStorage.setItem(STORAGE_KEYS.LISTENED_IDS, JSON.stringify([...state.listenedIds]));
+      renderAll();
+    }
+
+    function toggleSongListened(songId) {
+      if (state.listenedIds.has(songId)) {
+        state.listenedIds.delete(songId);
+      } else {
+        state.listenedIds.add(songId);
+      }
+      localStorage.setItem(STORAGE_KEYS.LISTENED_IDS, JSON.stringify([...state.listenedIds]));
+      renderAll();
+    }
+
+    // ==================== 4. 画面描画（UIレンダリング） ====================
+    function renderAll() {
+      const filteredSongs = getFilteredSongs();
+      renderProgressAndPills();
+      updateFilterSummary(filteredSongs);
+      renderSongsGrid(filteredSongs);
+    }
+
+    function updateFilterSummary(filteredSongs) {
+      let label = 'すべて';
+      if (state.filterMode === 'WEEK') {
+        label = '今週の曲（直近7日）';
+      } else if (state.filterMode.startsWith('MEMBER:')) {
+        label = `${state.filterMode.slice('MEMBER:'.length)} の投稿`;
+      }
+      if (state.searchQuery.trim()) {
+        label += ` / 検索: "${state.searchQuery.trim()}"`;
+      }
+      document.getElementById('filter-summary-text').textContent = `表示中: ${label} (${filteredSongs.length}曲)`;
+    }
+
+    function renderProgressAndPills() {
+      const allMembers = getMergedMemberList();
+      const recentSubmitters = new Set(
+        state.songs.filter(s => isWithinLast7Days(s.date)).map(s => s.member)
+      );
+
+      // 上位8人ベースの進捗計算
+      const core8 = state.members.slice(0, 8);
+      const submittedCount = core8.filter(m => recentSubmitters.has(m)).length;
+      const percent = Math.min(100, Math.round((submittedCount / Math.max(1, core8.length)) * 100));
+
+      document.getElementById('weekly-progress-label').textContent = `今週の提出: ${submittedCount} / ${core8.length}人`;
+      document.getElementById('weekly-progress-bar').style.width = `${percent}%`;
+
+      // フィルタピルの生成
+      const container = document.getElementById('filter-pills-container');
+      const pills = [];
+
+      // 「すべて」ピル
+      const isAll = state.filterMode === 'ALL';
+      pills.push(`
+        <button onclick="setFilterMode('ALL')"
+          class="px-3.5 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap transition cursor-pointer ${
+            isAll ? 'bg-slateDark text-white shadow-2xs' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+          }">
+          すべて (${state.songs.length})
+        </button>
+      `);
+
+      // 「今週の曲」ピル
+      const weekCount = state.songs.filter(s => isWithinLast7Days(s.date)).length;
+      const isWeek = state.filterMode === 'WEEK';
+      pills.push(`
+        <button onclick="setFilterMode('WEEK')"
+          class="px-3.5 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap transition cursor-pointer ${
+            isWeek ? 'bg-accentYellow text-slateDark border border-yellow-400 shadow-2xs' : 'bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200'
+          }">
+          🔥 今週の曲 (${weekCount})
+        </button>
+      `);
+
+      // 各メンバーピル
+      allMembers.forEach(member => {
+        const isActive = state.filterMode === `MEMBER:${member}`;
+        const hasSubmitted = recentSubmitters.has(member);
+        const count = state.songs.filter(s => s.member === member).length;
+
+        pills.push(`
+          <button onclick="setFilterMode('MEMBER:${escapeAttr(member)}')"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition cursor-pointer border ${
+              isActive
+                ? 'bg-slateDark text-white border-slateDark shadow-2xs'
+                : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200'
+            }">
+            <span class="w-2 h-2 rounded-full ${hasSubmitted ? 'bg-emerald-500' : 'bg-slate-300'}" title="${hasSubmitted ? '今週提出済み' : '今週未提出'}"></span>
+            <span>${escapeHtml(member)}</span>
+            <span class="text-[10px] opacity-70">(${count})</span>
+          </button>
+        `);
+      });
+
+      container.innerHTML = pills.join('');
+    }
+
+    function renderSongsGrid(songs) {
+      const grid = document.getElementById('songs-grid');
+      const emptyState = document.getElementById('empty-state');
+
+      if (songs.length === 0) {
+        grid.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      const myAppInfo = APP_CONFIG[state.myApp] || APP_CONFIG.spotify;
+
+      grid.innerHTML = songs.map(song => {
+        const isRecent = isWithinLast7Days(song.date);
+        const isListened = state.listenedIds.has(song.id);
+        const sourceApp = detectSourceApp(song.url);
+        const primaryUrl = resolveSongPlayUrl(song, myAppInfo.key);
+
+        // 他の音楽アプリ用クイックリンクボタン群
+        const subAppButtons = Object.values(APP_CONFIG)
+          .filter(app => app.key !== myAppInfo.key)
+          .map(app => {
+            const url = resolveSongPlayUrl(song, app.key);
+            return `
+              <a href="${escapeAttr(url)}" target="_blank" rel="noopener noreferrer" onclick="markSongListened('${escapeAttr(song.id)}')"
+                class="px-2 py-1 rounded-lg text-[10px] font-bold border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 transition">
+                ${escapeHtml(app.shortLabel)}
+              </a>
+            `;
+          }).join('');
+
         return `
           <article class="bg-white rounded-2xl border ${isListened ? 'border-emerald-200' : 'border-slate-200'} p-4 flex flex-col justify-between card-elevate">
             <div>
@@ -836,9 +1194,69 @@
                 </div>
               </div>
 
-              <!-- 中部：アイコン + 曲名・アーティスト名 + 共有元バッジ -->
-// ... existing code ... -->
-    // ==================== 6. 曲の追加・編集モーダル（シンプル・確実入力フォーム） ====================
+              <!-- 中部：曲名・アーティスト名 + 共有元バッジ -->
+              <div class="flex items-start gap-3 mb-3">
+                <div class="w-11 h-11 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0 text-slateDark">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+                  </svg>
+                </div>
+                <div class="min-w-0 flex-1">
+                  <h3 class="text-base font-extrabold text-slateDark leading-snug line-clamp-2" title="${escapeAttr(song.title)}">
+                    ${escapeHtml(song.title)}
+                  </h3>
+                  <p class="text-xs font-bold text-slate-500 truncate mt-0.5" title="${escapeAttr(song.artist)}">
+                    ${escapeHtml(song.artist)}
+                  </p>
+                  ${sourceApp && song.url ? `
+                    <a href="${escapeAttr(song.url)}" target="_blank" rel="noopener noreferrer" onclick="markSongListened('${escapeAttr(song.id)}')"
+                      class="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded-md border text-[10px] font-bold hover:opacity-80 transition ${sourceApp.badgeClass}">
+                      <span>${escapeHtml(sourceApp.shortLabel)}の元リンク ↗</span>
+                    </a>
+                  ` : ''}
+                </div>
+              </div>
+
+              <!-- おすすめコメント -->
+              ${song.comment ? `
+                <div class="bg-slate-50 border border-slate-100 rounded-xl p-2.5 mb-3 text-xs text-slate-700 leading-relaxed">
+                  💬 ${escapeHtml(song.comment)}
+                </div>
+              ` : ''}
+            </div>
+
+            <!-- 下部：選択中アプリでのメイン再生ボタン & 他アプリ検索リンク -->
+            <div class="space-y-2.5 pt-2 border-t border-slate-100">
+              <div class="flex items-center gap-2">
+                <a href="${escapeAttr(primaryUrl)}" target="_blank" rel="noopener noreferrer" onclick="markSongListened('${escapeAttr(song.id)}')"
+                  class="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl font-extrabold text-xs sm:text-sm shadow-2xs transition active:scale-95 ${myAppInfo.btnClass}">
+                  <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                  <span>${escapeHtml(myAppInfo.label)} で聴く</span>
+                </a>
+
+                <button onclick="toggleSongListened('${escapeAttr(song.id)}')" title="${isListened ? '視聴済み（クリックで解除）' : '視聴済みにする'}"
+                  class="p-2.5 rounded-xl border transition cursor-pointer shrink-0 ${
+                    isListened
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-600'
+                      : 'bg-white border-slate-200 text-slate-400 hover:text-slate-600'
+                  }">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                  </svg>
+                </button>
+              </div>
+
+              <!-- 他アプリでの検索サブリンク -->
+              <div class="flex flex-wrap items-center gap-1">
+                ${subAppButtons}
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // ==================== 6. 曲の追加・編集モーダル ====================
     function openAddModal() {
       state.editingSongId = null;
       state.editingRowIndex = null;
@@ -967,7 +1385,6 @@
 
         await postSongToGas(payload);
 
-        // フォームクリア
         document.getElementById('single-title-input').value = '';
         document.getElementById('single-artist-input').value = '';
         document.getElementById('single-url-input').value = '';
@@ -1048,7 +1465,6 @@
       document.getElementById('playlist-modal-desc').textContent =
         `現在表示中の ${songs.length} 曲をまとめてプレイリスト化します`;
 
-      // YouTube動画IDを抽出
       const videoIds = [];
       songs.forEach(s => {
         const id = extractYoutubeVideoId(s.url);
@@ -1069,7 +1485,6 @@
         ytBadge.textContent = 'YouTube検索リンク';
       }
 
-      // TuneMyMusic / Soundiiz 用テキスト
       const lines = songs.map(s => `${s.title} - ${s.artist}`);
       document.getElementById('playlist-export-textarea').value = lines.join('\n');
 
@@ -1115,9 +1530,6 @@
       document.getElementById('seq-member').textContent = song.member;
       document.getElementById('seq-open-text').textContent = `${appInfo.label} で開く`;
       document.getElementById('seq-open-btn').href = playUrl;
-
-      const artWrap = document.getElementById('seq-artwork-wrap');
-      artWrap.innerHTML = `<svg class="w-5 h-5 text-accentYellow" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" /></svg>`;
     }
 
     function markCurrentSeqListened() {
@@ -1158,7 +1570,6 @@
         connBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600';
       }
 
-      // 8人メンバー入力欄描画
       const grid = document.getElementById('members-edit-grid');
       grid.innerHTML = Array.from({ length: 8 }).map((_, idx) => {
         const val = state.members[idx] || `メンバー${idx + 1}`;
@@ -1202,7 +1613,6 @@
         showToast('先にGAS WebアプリURLを入力してください', 'error');
         return;
       }
-      // 入力欄のURLも同時に保存
       state.gasUrl = inputUrl;
       localStorage.setItem(STORAGE_KEYS.GAS_URL, inputUrl);
 
