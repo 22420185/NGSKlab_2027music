@@ -823,7 +823,93 @@
     };
 
     let addModalInitialSnapshot = '';
-// ... existing code ... -->
+
+    // ==========================================
+    // 初期化処理
+    // ==========================================
+    document.addEventListener('DOMContentLoaded', () => {
+      loadInitialState();
+      initMyAppSelect();
+      initSearchInput();
+      initUrlAutoFillListener();
+      initRippleEffects();
+      updateGasConnectionUI();
+      renderAll();
+
+      if (state.gasUrl) {
+        if (state.songs.length === 0) {
+          renderSkeletonCards();
+        }
+        syncSongsFromGas(false);
+      } else {
+        setSyncStatus('local', 'ローカル保存');
+      }
+    });
+
+    function loadInitialState() {
+      const savedApp = localStorage.getItem(STORAGE_KEYS.MY_APP);
+      if (savedApp && APP_CONFIG[savedApp]) {
+        state.myApp = savedApp;
+      }
+
+      try {
+        const savedMembers = JSON.parse(localStorage.getItem(STORAGE_KEYS.MEMBERS) || 'null');
+        if (Array.isArray(savedMembers) && savedMembers.length > 0) {
+          state.members = normalizeMembersArray(savedMembers);
+        }
+      } catch (e) {}
+
+      try {
+        const savedSongs = JSON.parse(localStorage.getItem(STORAGE_KEYS.SONGS) || '[]');
+        if (Array.isArray(savedSongs)) {
+          state.songs = savedSongs;
+        }
+      } catch (e) {}
+
+      try {
+        const savedListened = JSON.parse(localStorage.getItem(STORAGE_KEYS.LISTENED) || '[]');
+        if (Array.isArray(savedListened)) {
+          state.listenedIds = new Set(savedListened.map(String));
+        }
+      } catch (e) {}
+
+      // URLパラメータ（?gas=...&members=...）があれば優先取り込み
+      const params = new URLSearchParams(window.location.search);
+      const paramGas = params.get('gas');
+      const paramMembers = params.get('members');
+
+      if (paramGas && paramGas.startsWith('http')) {
+        state.gasUrl = paramGas.trim();
+        localStorage.setItem(STORAGE_KEYS.GAS_URL, state.gasUrl);
+      } else {
+        state.gasUrl = localStorage.getItem(STORAGE_KEYS.GAS_URL) || DEFAULT_GAS_URL || '';
+      }
+
+      if (paramMembers) {
+        const parsed = paramMembers.split(',').map(s => s.trim()).filter(Boolean);
+        if (parsed.length > 0) {
+          state.members = normalizeMembersArray(parsed);
+          localStorage.setItem(STORAGE_KEYS.MEMBERS, JSON.stringify(state.members));
+        }
+      }
+    }
+
+    function normalizeMembersArray(arr) {
+      const base = [...DEFAULT_MEMBERS];
+      for (let i = 0; i < 9; i++) {
+        if (arr[i] && String(arr[i]).trim()) {
+          base[i] = String(arr[i]).trim();
+        }
+      }
+      return base;
+    }
+
+    function initMyAppSelect() {
+      const select = document.getElementById('my-app-select');
+      if (!select) return;
+      select.value = state.myApp;
+      updateSelectedAppDot();
+
       select.addEventListener('change', (e) => {
         state.myApp = e.target.value;
         localStorage.setItem(STORAGE_KEYS.MY_APP, state.myApp);
@@ -834,7 +920,370 @@
         showToast(`再生アプリを ${APP_CONFIG[state.myApp].label} に切り替えました`);
       });
     }
-// ... existing code ... -->
+
+    function updateSelectedAppDot() {
+      const dot = document.getElementById('selected-app-dot');
+      const info = APP_CONFIG[state.myApp] || APP_CONFIG.spotify;
+      if (dot) {
+        dot.style.backgroundColor = info.color;
+      }
+    }
+
+    // ==========================================
+    // 検索・フィルタリング処理
+    // ==========================================
+    function toggleSearchBox() {
+      const wrap = document.getElementById('search-box-wrap');
+      const input = document.getElementById('search-input');
+      if (!wrap) return;
+      if (wrap.classList.contains('hidden')) {
+        wrap.classList.remove('hidden');
+        if (input) input.focus();
+      } else {
+        closeSearchBox();
+      }
+    }
+
+    function closeSearchBox() {
+      const wrap = document.getElementById('search-box-wrap');
+      const input = document.getElementById('search-input');
+      if (wrap) wrap.classList.add('hidden');
+      if (input) input.value = '';
+      if (state.searchQuery !== '') {
+        state.searchQuery = '';
+        renderAll();
+        if (state.seqActive) updateSequentialBar();
+      }
+    }
+
+    function initSearchInput() {
+      const input = document.getElementById('search-input');
+      if (!input) return;
+      input.addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        renderSongsGrid();
+        updateFilterSummary();
+        if (state.seqActive) updateSequentialBar();
+      });
+    }
+
+    function setFilterMode(mode) {
+      state.filterMode = mode;
+      state.seqIndex = 0;
+      renderAll();
+      if (state.seqActive) updateSequentialBar();
+    }
+
+    function resetFilters() {
+      state.filterMode = 'all';
+      closeSearchBox();
+      renderAll();
+    }
+
+    function getFilteredSongs() {
+      let list = [...state.songs];
+
+      if (state.filterMode === 'week') {
+        const cutoff = new Date();
+        cutoff.setDate(cutoff.getDate() - 7);
+        const cutoffStr = cutoff.toISOString().slice(0, 10);
+        list = list.filter(s => !s.date || String(s.date) >= cutoffStr);
+      } else if (state.filterMode !== 'all') {
+        list = list.filter(s => displayCleanText(s.member) === state.filterMode);
+      }
+
+      const q = state.searchQuery.trim().toLowerCase();
+      if (q) {
+        list = list.filter(s => {
+          const hay = [
+            displayCleanText(s.title),
+            displayCleanText(s.artist),
+            displayCleanText(s.member),
+            displayCleanText(s.comment)
+          ].join(' ').toLowerCase();
+          return hay.includes(q);
+        });
+      }
+
+      return list;
+    }
+
+    // ==========================================
+    // 音楽アプリURL生成・判定・自動メタデータ取得
+    // ==========================================
+    function detectSourcePlatform(url) {
+      const u = String(url || '').toLowerCase();
+      if (!u) return null;
+      if (u.includes('open.spotify.com')) return 'spotify';
+      if (u.includes('music.apple.com')) return 'appleMusic';
+      if (u.includes('music.youtube.com')) return 'youtubeMusic';
+      if (u.includes('youtube.com') || u.includes('youtu.be')) return 'youtube';
+      if (u.includes('music.line.me')) return 'lineMusic';
+      if (u.includes('music.amazon')) return 'amazonMusic';
+      return null;
+    }
+
+    function buildAppLink(song, appKey) {
+      const source = detectSourcePlatform(song.url);
+      if (song.url && source === appKey) {
+        return song.url;
+      }
+
+      const title = displayCleanText(song.title);
+      const artist = displayCleanText(song.artist);
+      const query = encodeURIComponent(`${title} ${artist}`.trim());
+
+      switch (appKey) {
+        case 'spotify':
+          return `https://open.spotify.com/search/${query}`;
+        case 'appleMusic':
+          return `https://music.apple.com/jp/search?term=${query}`;
+        case 'youtubeMusic':
+          return `https://music.youtube.com/search?q=${query}`;
+        case 'youtube':
+          return `https://www.youtube.com/results?search_query=${query}`;
+        case 'lineMusic':
+          return `https://music.line.me/webapp/search/tracks?query=${query}`;
+        case 'amazonMusic':
+          return `https://music.amazon.co.jp/search/${query}`;
+        default:
+          return song.url || `https://www.youtube.com/results?search_query=${query}`;
+      }
+    }
+
+    function initUrlAutoFillListener() {
+      const urlInput = document.getElementById('single-url-input');
+      if (!urlInput) return;
+      urlInput.addEventListener('paste', () => {
+        setTimeout(() => {
+          if (urlInput.value.trim().startsWith('http')) {
+            autoFillFromUrlInput(true);
+          }
+        }, 60);
+      });
+    }
+
+    async function autoFillFromUrlInput(onlyIfEmpty = false) {
+      const urlInput = document.getElementById('single-url-input');
+      const titleInput = document.getElementById('single-title-input');
+      const artistInput = document.getElementById('single-artist-input');
+      const artworkInput = document.getElementById('single-artwork-input');
+      const statusEl = document.getElementById('autofetch-status');
+
+      const rawUrl = urlInput ? urlInput.value.trim() : '';
+      if (!rawUrl || !rawUrl.startsWith('http')) {
+        if (!onlyIfEmpty) {
+          triggerShake(urlInput);
+          showToast('先に曲のURLを貼り付けてください');
+        }
+        return;
+      }
+
+      if (onlyIfEmpty && titleInput.value.trim() && artistInput.value.trim()) {
+        return;
+      }
+
+      if (statusEl) statusEl.textContent = '曲情報を取得中...';
+
+      try {
+        const meta = await fetchMetadataFromUrl(rawUrl);
+        if (meta && (meta.title || meta.artist)) {
+          if (meta.title && (!onlyIfEmpty || !titleInput.value.trim())) {
+            titleInput.value = meta.title;
+          }
+          if (meta.artist && (!onlyIfEmpty || !artistInput.value.trim())) {
+            artistInput.value = meta.artist;
+          }
+          if (meta.artwork && artworkInput) {
+            artworkInput.value = meta.artwork;
+          }
+          if (statusEl) statusEl.textContent = '取得完了';
+          if (!onlyIfEmpty) showToast('曲名・アーティスト名を自動入力しました');
+        } else {
+          if (statusEl) statusEl.textContent = '自動取得対象外（手入力してください）';
+          if (!onlyIfEmpty) showToast('このURLからは自動取得できないため手入力してください');
+        }
+      } catch (e) {
+        if (statusEl) statusEl.textContent = '取得失敗（手入力してください）';
+      }
+    }
+
+    async function fetchMetadataFromUrl(rawUrl) {
+      const url = String(rawUrl || '').trim();
+      const ytId = extractYoutubeVideoId(url);
+
+      // 1. YouTube / YouTube Music 公式 oEmbed
+      if (ytId) {
+        try {
+          const standardUrl = `https://www.youtube.com/watch?v=${ytId}`;
+          const res = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(standardUrl)}&format=json`);
+          if (res.ok) {
+            const data = await res.json();
+            const cleanAuthor = String(data.author_name || '').replace(/\s*-\s*Topic$/i, '').trim();
+            return {
+              title: String(data.title || '').trim(),
+              artist: cleanAuthor,
+              artwork: data.thumbnail_url || `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`
+            };
+          }
+        } catch (e) {}
+      }
+
+      // 2. Spotify 公式 oEmbed
+      if (url.includes('open.spotify.com')) {
+        try {
+          const cleanSpotifyUrl = url.split('?')[0];
+          const res = await fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(cleanSpotifyUrl)}`);
+          if (res.ok) {
+            const data = await res.json();
+            let title = String(data.title || '').trim();
+            let artist = '';
+            // Spotify oEmbedの title が "曲名 - song and lyrics by アーティスト" 形式の場合を整形
+            const byMatch = title.match(/^(.+?)\s*-\s*(?:song and lyrics by|single by|album by)\s*(.+)$/i);
+            if (byMatch) {
+              title = byMatch[1].trim();
+              artist = byMatch[2].trim();
+            }
+            return {
+              title,
+              artist,
+              artwork: data.thumbnail_url || ''
+            };
+          }
+        } catch (e) {}
+      }
+
+      // 3. Noembed 汎用フォールバック
+      try {
+        const res = await fetch(`https://noembed.com/embed?url=${encodeURIComponent(url)}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && !data.error && data.title) {
+            return {
+              title: String(data.title || '').trim(),
+              artist: String(data.author_name || '').replace(/\s*-\s*Topic$/i, '').trim(),
+              artwork: data.thumbnail_url || ''
+            };
+          }
+        }
+      } catch (e) {}
+
+      return null;
+    }
+
+    // ==========================================
+    // GAS データベース通信 & ローカル保存ユーティリティ
+    // ==========================================
+    async function syncSongsFromGas(manual = false) {
+      if (!state.gasUrl) {
+        setSyncStatus('local', 'ローカル保存');
+        if (manual) showToast('GAS URLが設定されていません');
+        return;
+      }
+
+      const icon = document.getElementById('sync-icon');
+      if (icon) icon.classList.add('animate-spin');
+      setSyncStatus('syncing', '同期中...');
+
+      try {
+        const res = await fetch(state.gasUrl);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+
+        let songsList = [];
+        if (Array.isArray(data)) {
+          songsList = data;
+        } else if (data && Array.isArray(data.songs)) {
+          songsList = data.songs;
+          if (Array.isArray(data.members) && data.members.length > 0) {
+            state.members = normalizeMembersArray(data.members);
+            localStorage.setItem(STORAGE_KEYS.MEMBERS, JSON.stringify(state.members));
+          }
+        }
+
+        state.songs = songsList;
+        saveSongsToLocal();
+        renderAll();
+        if (state.seqActive) updateSequentialBar();
+        setSyncStatus('connected', '同期済み');
+        if (manual) showToast('最新データに同期しました');
+      } catch (err) {
+        console.error('GAS sync error:', err);
+        setSyncStatus('error', '同期エラー');
+        renderAll();
+        if (manual) showToast('スプレッドシートとの同期に失敗しました');
+      } finally {
+        if (icon) icon.classList.remove('animate-spin');
+      }
+    }
+
+    async function postToGas(payload) {
+      if (!state.gasUrl) return null;
+      const res = await fetch(state.gasUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify(payload)
+      });
+      return await res.json();
+    }
+
+    function saveSongsToLocal() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.SONGS, JSON.stringify(state.songs));
+      } catch (e) {}
+    }
+
+    function saveListenedToLocal() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.LISTENED, JSON.stringify([...state.listenedIds]));
+      } catch (e) {}
+    }
+
+    function sanitizeForSheets(val) {
+      const str = String(val || '');
+      if (/^[=+\-@]/.test(str)) {
+        return "'" + str;
+      }
+      return str;
+    }
+
+    function displayCleanText(val) {
+      return String(val || '').replace(/^'/, '');
+    }
+
+    function setSyncStatus(status, text) {
+      const dot = document.getElementById('sync-status-dot');
+      const label = document.getElementById('sync-status-text');
+      if (label) label.textContent = text;
+      if (!dot) return;
+
+      dot.className = 'w-1.5 h-1.5 rounded-full';
+      if (status === 'connected') {
+        dot.classList.add('bg-forest');
+      } else if (status === 'syncing') {
+        dot.classList.add('bg-amber-500', 'animate-pulse');
+      } else if (status === 'error') {
+        dot.classList.add('bg-vermilion');
+      } else {
+        dot.classList.add('bg-inkMuted');
+      }
+    }
+
+    function updateGasConnectionUI() {
+      const input = document.getElementById('gas-url-input');
+      const badge = document.getElementById('gas-conn-badge');
+      if (input) input.value = state.gasUrl || '';
+      if (badge) {
+        if (state.gasUrl) {
+          badge.textContent = '接続設定済み';
+          badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-md bg-forest/10 text-forest';
+        } else {
+          badge.textContent = '未設定（ローカル保存）';
+          badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-md bg-surfaceSubtle text-inkMuted';
+        }
+      }
+    }
+
     // ==========================================
     // 画面描画（今日の一曲ルーレット・コンパクトフィルタ・曲カード）
     // ==========================================
