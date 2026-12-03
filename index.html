@@ -624,7 +624,7 @@
           <div class="space-y-1">
             <h4 class="text-xs sm:text-sm font-extrabold text-ink">Spotify / Apple Music 等に一括作成</h4>
             <p class="text-[11px] text-inkMuted leading-relaxed">
-              下のボタンを押すと曲リストが自動コピーされ、転送サイトが開きます。サイト内で<span class="font-bold text-ink">「フリーテキスト」</span>を選んで貼り付けるだけで自分のアプリにプレイリストが作れます。
+              下のボタンを押すと曲リストが自動コピーされ、転送サイトが開きます。サイト内で<span class="font-bold text-ink">「テキスト入力」</span>を選んで、使いたいアプリに貼り付けるだけで自分のアプリにプレイリストが作れます。
             </p>
           </div>
 
@@ -1878,7 +1878,7 @@
         textArea.select();
         document.execCommand('copy');
       }
-      showToast('曲リストをコピーしました！サイトで「フリーテキスト」に貼り付けてください');
+      showToast('曲リストをコピーしました！サイトで「テキスト入力」を選んで貼り付けてください');
       window.open('https://www.tunemymusic.com/jp/transfer', '_blank', 'noopener,noreferrer');
     }
 
