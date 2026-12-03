@@ -619,28 +619,29 @@
           </div>
         </div>
 
-        <!-- 3. 外部ツール一括転送用テキスト -->
-        <details class="rounded-xl border border-hairline bg-paper p-3.5">
-          <summary class="flex items-center justify-between cursor-pointer list-none text-xs font-extrabold text-ink">
-            <span>曲名リストをコピー（TuneMyMusic等でSpotify/Appleに一括転送）</span>
-            <svg class="w-4 h-4 text-inkMuted" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
-            </svg>
-          </summary>
-          <div class="mt-3 pt-3 border-t border-hairline space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <p class="text-[11px] text-inkMuted leading-relaxed">
-                コピーして <span class="font-bold text-ink">TuneMyMusic</span> や <span class="font-bold text-ink">Soundiiz</span> に貼ると、各サブスクのプレイリストに一括変換できます。
-              </p>
-              <button onclick="copyPlaylistText()"
-                class="px-3 py-1.5 rounded-lg bg-ink hover:bg-ink/88 text-paper text-xs font-bold shrink-0 cursor-pointer">
-                コピー
-              </button>
-            </div>
-            <textarea id="playlist-export-text" rows="5" readonly
-              class="w-full rounded-lg border border-hairline bg-surface p-2.5 font-mono text-xs text-ink focus:outline-none"></textarea>
+        <!-- 3. Spotify / Apple Music 等への一括プレイリスト転送 -->
+        <div class="rounded-xl border border-hairline bg-paper p-3.5 sm:p-4 space-y-3">
+          <div class="space-y-1">
+            <h4 class="text-xs sm:text-sm font-extrabold text-ink">Spotify / Apple Music 等に一括作成</h4>
+            <p class="text-[11px] text-inkMuted leading-relaxed">
+              下のボタンを押すと曲リストが自動コピーされ、転送サイトが開きます。サイト内で<span class="font-bold text-ink">「フリーテキスト」</span>を選んで貼り付けるだけで自分のアプリにプレイリストが作れます。
+            </p>
           </div>
-        </details>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="copyAndOpenTuneMyMusic()"
+              class="ripple-btn flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-vermilion hover:bg-vermilionHover text-white text-xs font-extrabold shadow-2xs cursor-pointer">
+              <span>コピーして TuneMyMusic を開く ↗</span>
+            </button>
+            <button type="button" onclick="copyPlaylistText()"
+              class="px-3 py-2.5 rounded-lg border border-hairline bg-surface hover:bg-surfaceSubtle text-xs font-bold text-ink shrink-0 cursor-pointer">
+              テキストのみコピー
+            </button>
+          </div>
+
+          <textarea id="playlist-export-text" rows="4" readonly
+            class="w-full rounded-lg border border-hairline bg-surface p-2.5 font-mono text-xs text-ink focus:outline-none"></textarea>
+        </div>
       </div>
     </div>
   </div>
@@ -1869,6 +1870,16 @@
       textArea.select();
       document.execCommand('copy');
       showToast('プレイリスト用テキストをコピーしました');
+    }
+
+    function copyAndOpenTuneMyMusic() {
+      const textArea = document.getElementById('playlist-export-text');
+      if (textArea) {
+        textArea.select();
+        document.execCommand('copy');
+      }
+      showToast('曲リストをコピーしました！サイトで「フリーテキスト」に貼り付けてください');
+      window.open('https://www.tunemymusic.com/jp/transfer', '_blank', 'noopener,noreferrer');
     }
 
     // ==========================================
