@@ -218,44 +218,36 @@
       animation: toastDrop 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
-    /* 共有完了マイクロモーション（レコード盤＋音符の軽快な飛翔） */
-    @keyframes shareDiscLaunch {
+    /* 上部トースト降下・格納 */
+    @keyframes toastDrop {
       0% {
         opacity: 0;
-        transform: translateY(14px) scale(0.72) rotate(-30deg);
+        transform: translate(-50%, -28px) scale(0.96);
       }
-      22% {
+      70% {
         opacity: 1;
-        transform: translateY(0px) scale(1.04) rotate(0deg);
-      }
-      68% {
-        opacity: 1;
-        transform: translateY(-2px) scale(1) rotate(200deg);
+        transform: translate(-50%, 3px) scale(1.01);
       }
       100% {
-        opacity: 0;
-        transform: translate(48px, -34px) scale(0.65) rotate(360deg);
-      }
-    }
-    @keyframes shareNoteFloat {
-      0% {
-        opacity: 0;
-        transform: translate(0, 4px) scale(0.5);
-      }
-      32% {
         opacity: 1;
-        transform: translate(var(--nx), var(--ny)) scale(1.08);
+        transform: translate(-50%, 0) scale(1);
       }
-      100% {
+    }
+    @keyframes toastRetract {
+      from {
+        opacity: 1;
+        transform: translate(-50%, 0) scale(1);
+      }
+      to {
         opacity: 0;
-        transform: translate(calc(var(--nx) * 1.7), calc(var(--ny) - 16px)) scale(0.7);
+        transform: translate(-50%, -24px) scale(0.96);
       }
     }
-    .share-disc-motion {
-      animation: shareDiscLaunch 1.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    .toast-enter {
+      animation: toastDrop 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
-    .share-note-particle {
-      animation: shareNoteFloat 1.05s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    .toast-exit {
+      animation: toastRetract 0.24s cubic-bezier(0.4, 0, 1, 1) forwards;
     }
   </style>
 </head>
@@ -1908,7 +1900,7 @@
           saveSongsToLocal();
           renderAll();
           closeModal('add-modal');
-          playShareRecordAnimation(`${title} をみんなに共有しました`);
+          showToast(`♪『${title}』を共有しました`, 'music');
 
           if (state.gasUrl) {
             await postToGas({
@@ -1927,7 +1919,7 @@
         }
       } catch (e) {
         console.error(e);
-        showToast('スプレッドシートへの保存中にエラーが発生しました');
+        showToast('保存処理中にエラーが発生しました');
       } finally {
         submitBtn.disabled = false;
       }
@@ -1938,103 +1930,141 @@
       const rowIndex = document.getElementById('edit-song-row-index').value.trim();
       if (!editId) return;
 
-      state.songs = state.songs.filter(s => String(s.id) !== editId);
-      saveSongsToLocal();
-      renderAll();
-      closeModal('add-modal');
-      showToast('曲を削除しました');
+      const btn = document.getElementById('delete-song-btn');
+      btn.disabled = true;
 
-      if (state.gasUrl) {
-        try {
-          await postToGas({ action: 'delete', id: editId, rowIndex });
-        } catch (e) {
-          console.error(e);
+      try {
+        state.songs = state.songs.filter(s => String(s.id) !== editId);
+        saveSongsToLocal();
+        renderAll();
+        closeModal('add-modal');
+        showToast('曲を削除しました');
+
+        if (state.gasUrl) {
+          await postToGas({
+            action: 'delete',
+            id: editId,
+            rowIndex
+          });
         }
+      } catch (e) {
+        console.error(e);
+        showToast('削除の同期に失敗しました');
+      } finally {
+        btn.disabled = false;
       }
     }
 
+    // ==========================================
+    // Slack一括コピペ解析＆一括登録
+    // ==========================================
     async function parseSlackTextPreview() {
       const raw = document.getElementById('slack-raw-textarea').value.trim();
+      const previewArea = document.getElementById('slack-preview-area');
+      const previewList = document.getElementById('slack-preview-list');
+
       if (!raw) {
         triggerShake(document.getElementById('slack-raw-textarea'));
-        showToast('Slackの文面を貼り付けてください');
+        showToast('Slackのテキストを貼り付けてください');
         return;
       }
 
-      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      const urlRegex = /(https?:\/\/[^\s<>]+)/g;
-      const items = [];
-      let currentMember = state.members[0];
-      let pendingComments = [];
+      const urlRegex = /https?:\/\/[^\s<>|"')]+/g;
+      const lines = raw.split(/\r?\n/);
+      const extracted = [];
+      let currentMember = localStorage.getItem(STORAGE_KEYS.LAST_MEMBER) || state.members[0];
+      let commentBuffer = [];
 
-      for (const line of lines) {
-        const matchedMember = state.members.find(m => line.startsWith(m));
-        if (matchedMember && line.length <= matchedMember.length + 12) {
-          currentMember = matchedMember;
-          pendingComments = [];
-          continue;
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line) continue;
+
+        // Slackの投稿者ヘッダー行（例: "メンバー1 12:30" や "メンバー1  午後2:15"）を検出
+        const headerMatch = line.match(/^(.+?)\s+(?:\d{1,2}:\d{2}|(?:午前|午後)\d{1,2}:\d{2}|yesterday|today|昨日|今日)/i);
+        if (headerMatch && !line.startsWith('http')) {
+          const candidateName = headerMatch[1].trim();
+          const matchedMember = state.members.find(m => candidateName.includes(m) || m.includes(candidateName));
+          if (matchedMember) {
+            currentMember = matchedMember;
+            commentBuffer = [];
+            continue;
+          }
         }
 
         const urls = line.match(urlRegex);
         if (urls && urls.length > 0) {
-          const textWithoutUrl = line.replace(urlRegex, '').trim();
-          if (textWithoutUrl) pendingComments.push(textWithoutUrl);
+          const textWithoutUrl = line.replace(urlRegex, '').replace(/[<>]/g, '').trim();
+          if (textWithoutUrl) commentBuffer.push(textWithoutUrl);
+
           for (const u of urls) {
-            items.push({
+            extracted.push({
               member: currentMember,
               url: u,
-              comment: pendingComments.join(' '),
               title: '',
               artist: '',
-              artwork: ''
+              artwork: '',
+              comment: commentBuffer.join(' ')
             });
           }
-          pendingComments = [];
-        } else if (!/^\d{1,2}:\d{2}$/.test(line)) {
-          pendingComments.push(line);
+          commentBuffer = [];
+        } else {
+          // 独立した行がメンバー名そのものの場合
+          const exactMember = state.members.find(m => m === line);
+          if (exactMember) {
+            currentMember = exactMember;
+            commentBuffer = [];
+          } else {
+            commentBuffer.push(line);
+          }
         }
       }
 
-      if (items.length === 0) {
-        showToast('URLが含まれる投稿が見つかりませんでした');
+      if (extracted.length === 0) {
+        showToast('テキスト内に音楽URLが見つかりませんでした');
         return;
       }
 
-      const previewArea = document.getElementById('slack-preview-area');
-      const previewList = document.getElementById('slack-preview-list');
       previewArea.classList.remove('hidden');
-      previewList.innerHTML = `<p class="text-xs text-inkMuted">曲情報を取得中（${items.length}件）...</p>`;
+      previewList.innerHTML = `<p class="text-xs font-bold text-inkMuted py-2">曲情報を取得中（${extracted.length}件）...</p>`;
 
-      for (const item of items) {
+      for (const item of extracted) {
         const meta = await fetchMetadataFromUrl(item.url);
-        item.title = (meta && meta.title) ? meta.title : 'タイトル未取得';
+        item.title = (meta && meta.title) ? meta.title : 'タイトル未取得（後で編集可）';
         item.artist = (meta && meta.artist) ? meta.artist : 'アーティスト不明';
         item.artwork = (meta && meta.artwork) ? meta.artwork : '';
       }
 
-      state.parsedSlackItems = items;
-      previewList.innerHTML = items.map((it, idx) => `
-        <div class="bg-paper border border-hairline rounded-lg p-2.5 flex items-center justify-between gap-2 text-xs">
+      state.parsedSlackItems = extracted;
+      previewList.innerHTML = extracted.map((item, idx) => `
+        <div class="bg-paper border border-hairline rounded-lg p-2.5 flex items-center justify-between gap-2">
           <div class="min-w-0 flex-1">
-            <span class="px-1.5 py-0.5 rounded bg-surfaceSubtle font-extrabold text-[10px]">${escapeHtml(it.member)}</span>
-            <p class="font-extrabold text-ink truncate mt-1">${escapeHtml(it.title)}</p>
-            <p class="text-inkMuted truncate">${escapeHtml(it.artist)}</p>
+            <div class="flex items-center gap-1.5">
+              <span class="font-mono text-[10px] font-bold text-inkMuted">#${idx + 1}</span>
+              <span class="text-[11px] font-extrabold text-vermilion">${escapeHtml(item.member)}</span>
+            </div>
+            <p class="text-xs font-extrabold text-ink truncate">${escapeHtml(item.title)}</p>
+            <p class="text-[11px] text-inkMuted truncate">${escapeHtml(item.artist)}</p>
           </div>
-          <span class="font-mono text-[10px] text-inkMuted shrink-0">#${idx + 1}</span>
         </div>
       `).join('');
     }
 
     async function confirmSlackImport() {
-      if (!state.parsedSlackItems || state.parsedSlackItems.length === 0) return;
+      if (!state.parsedSlackItems || state.parsedSlackItems.length === 0) {
+        showToast('先に「解析してプレビュー」を押してください');
+        return;
+      }
+
       const btn = document.getElementById('slack-import-btn');
       btn.disabled = true;
 
-      const today = getTodayString();
       try {
-        for (const item of state.parsedSlackItems) {
+        const today = getTodayString();
+        const count = state.parsedSlackItems.length;
+
+        for (const item of [...state.parsedSlackItems].reverse()) {
           const newId = 'song-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
-          const songObj = {
+          const newSong = {
             id: newId,
             date: today,
             member: item.member,
@@ -2044,7 +2074,7 @@
             comment: item.comment,
             artwork: item.artwork
           };
-          state.songs.unshift(songObj);
+          state.songs.unshift(newSong);
 
           if (state.gasUrl) {
             await postToGas({
@@ -2063,10 +2093,9 @@
 
         saveSongsToLocal();
         renderAll();
-        const count = state.parsedSlackItems.length;
         state.parsedSlackItems = [];
         closeModal('add-modal');
-        playShareRecordAnimation(`${count}曲をみんなに共有しました`);
+        showToast(`♪ ${count}曲をみんなに共有しました`, 'music');
         if (state.gasUrl) syncSongsFromGas(false);
       } catch (e) {
         console.error(e);
@@ -2077,52 +2106,80 @@
     }
 
     // ==========================================
-    // 設定モーダル（9人メンバー編集 & 開発用メニュー）
+    // 設定モーダル（9人メンバー編集・GAS連携・共有リンク）
     // ==========================================
     function openSettingsModal() {
       const grid = document.getElementById('members-edit-grid');
-      grid.innerHTML = state.members.map((name, i) => `
-        <div class="flex items-center gap-2 bg-paper border border-hairline rounded-lg px-2.5 py-1.5">
-          <span class="font-mono text-[11px] font-bold text-inkMuted w-5">${i === 8 ? '先生' : '#' + (i + 1)}</span>
-          <input type="text" data-member-idx="${i}" value="${escapeHtml(name)}"
-            class="member-name-input w-full bg-transparent text-xs sm:text-sm font-bold text-ink focus:outline-none">
-        </div>
-      `).join('');
-
+      if (grid) {
+        grid.innerHTML = state.members.map((name, idx) => `
+          <div class="flex items-center gap-2 bg-paper border border-hairline rounded-lg px-2.5 py-1.5">
+            <span class="font-mono text-[11px] font-bold text-inkMuted w-4">${idx + 1}</span>
+            <input type="text" data-member-idx="${idx}" value="${escapeHtml(name)}"
+              class="member-name-input w-full bg-transparent text-xs sm:text-sm font-bold text-ink focus:outline-none">
+          </div>
+        `).join('');
+      }
       updateGasConnectionUI();
       document.getElementById('settings-modal').classList.remove('hidden');
     }
 
     async function saveMembersList() {
       const inputs = document.querySelectorAll('.member-name-input');
-      const updated = Array.from(inputs).map((inp, idx) => {
-        const v = inp.value.trim();
-        return v || (idx === 8 ? '先生' : `メンバー${idx + 1}`);
+      const nextMembers = [];
+      inputs.forEach((inp, idx) => {
+        const val = inp.value.trim();
+        nextMembers.push(val || DEFAULT_MEMBERS[idx]);
       });
-      state.members = normalizeMembersArray(updated);
+
+      state.members = normalizeMembersArray(nextMembers);
       localStorage.setItem(STORAGE_KEYS.MEMBERS, JSON.stringify(state.members));
       renderAll();
+      showToast('9人分のメンバー名を保存しました');
 
       if (state.gasUrl) {
         try {
-          await postToGas({ action: 'saveMembers', members: state.members });
-        } catch (e) {}
+          await postToGas({
+            action: 'saveMembers',
+            members: state.members
+          });
+        } catch (e) {
+          console.error(e);
+        }
       }
-      showToast('9人分のメンバー名を保存しました');
     }
 
     function saveGasUrlSettings() {
       const input = document.getElementById('gas-url-input');
-      const url = input.value.trim();
+      const url = input ? input.value.trim() : '';
       if (!url || !url.startsWith('http')) {
         triggerShake(input);
-        showToast('正しいGASのURLを入力してください');
+        showToast('有効なGAS WebアプリURLを入力してください');
         return;
       }
+
       state.gasUrl = url;
       localStorage.setItem(STORAGE_KEYS.GAS_URL, url);
       updateGasConnectionUI();
       syncSongsFromGas(true);
+    }
+
+    function copyShareableUrlWithGas() {
+      const baseUrl = window.location.origin + window.location.pathname;
+      const params = new URLSearchParams();
+      if (state.gasUrl) {
+        params.set('gas', state.gasUrl);
+      }
+      params.set('members', state.members.join(','));
+
+      const shareUrl = `${baseUrl}?${params.toString()}`;
+      const tempInput = document.createElement('input');
+      tempInput.value = shareUrl;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+
+      showToast('メンバー共有用リンクをコピーしました');
     }
 
     function clearGasUrl() {
@@ -2133,42 +2190,37 @@
       showToast('GAS連携を解除しました');
     }
 
-    function copyShareableUrlWithGas() {
-      if (!state.gasUrl) {
-        showToast('先にGAS URLを保存してください');
-        return;
-      }
-      const base = window.location.origin + window.location.pathname;
-      const params = new URLSearchParams();
-      params.set('gas', state.gasUrl);
-      params.set('members', state.members.join(','));
-      const shareUrl = `${base}?${params.toString()}`;
-
-      const temp = document.createElement('textarea');
-      temp.value = shareUrl;
-      document.body.appendChild(temp);
-      temp.select();
-      document.execCommand('copy');
-      document.body.removeChild(temp);
-      showToast('メンバー共有用URLをコピーしました');
-    }
-
     // ==========================================
-    // ユーティリティ（リップル・シェイク・トースト）
+    // マイクロインタラクション・汎用ヘルパー
     // ==========================================
     function initRippleEffects() {
       document.addEventListener('pointerdown', (e) => {
         const btn = e.target.closest('.ripple-btn');
-        if (!btn) return;
+        if (!btn || btn.disabled) return;
+
         const rect = btn.getBoundingClientRect();
         const size = Math.max(rect.width, rect.height);
         const wave = document.createElement('span');
         wave.className = 'ripple-wave';
-        wave.style.width = wave.style.height = `${size}px`;
+        wave.style.width = `${size}px`;
+        wave.style.height = `${size}px`;
         wave.style.left = `${e.clientX - rect.left - size / 2}px`;
         wave.style.top = `${e.clientY - rect.top - size / 2}px`;
         btn.appendChild(wave);
-        setTimeout(() => wave.remove(), 600);
+        setTimeout(() => wave.remove(), 580);
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (!document.getElementById('confirm-discard-modal').classList.contains('hidden')) {
+            cancelDiscardAddModal();
+          } else if (!document.getElementById('add-modal').classList.contains('hidden')) {
+            requestCloseAddModal();
+          } else {
+            closeModal('playlist-modal');
+            closeModal('settings-modal');
+          }
+        }
       });
     }
 
@@ -2177,55 +2229,48 @@
       el.classList.remove('animate-shake');
       void el.offsetWidth;
       el.classList.add('animate-shake');
-      el.focus();
-      setTimeout(() => el.classList.remove('animate-shake'), 420);
+      setTimeout(() => el.classList.remove('animate-shake'), 400);
     }
 
-    function showToast(message) {
+    function showToast(message, type = 'default') {
       const container = document.getElementById('toast-container');
       if (!container) return;
-      container.innerHTML = `
-        <div class="toast-enter bg-ink text-paper px-4 py-2.5 rounded-full shadow-xl border border-white/10 flex items-center gap-2 text-xs sm:text-sm font-bold whitespace-nowrap">
-          <span class="w-2 h-2 rounded-full bg-vermilion"></span>
-          <span>${escapeHtml(message)}</span>
-        </div>
-      `;
-      clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => {
-        container.innerHTML = '';
-      }, 2600);
-    }
 
-    function playShareRecordAnimation(labelText) {
-      const container = document.getElementById('toast-container');
-      if (!container) return;
-      clearTimeout(window.__toastTimer);
+      const iconHtml = type === 'music'
+        ? `<span class="w-5 h-5 rounded-full bg-vermilion/20 border border-vermilion/40 flex items-center justify-center shrink-0">
+             <span class="w-2 h-2 rounded-full bg-vermilion"></span>
+           </span>`
+        : `<span class="w-2 h-2 rounded-full bg-vermilion shrink-0"></span>`;
 
       container.innerHTML = `
-        <div class="share-disc-motion relative inline-flex items-center gap-2.5 bg-ink text-paper pl-2.5 pr-4 py-2 rounded-full shadow-xl border border-white/15 whitespace-nowrap">
-          <!-- ミニレコード盤 -->
-          <div class="w-6 h-6 rounded-full bg-surfaceSubtle/15 border border-white/25 flex items-center justify-center shrink-0">
-            <div class="w-2.5 h-2.5 rounded-full bg-vermilion border border-paper"></div>
-          </div>
-          <span class="text-xs sm:text-sm font-extrabold tracking-tight">${escapeHtml(labelText)}</span>
-
-          <!-- ふわっと浮き上がる音符パーティクル -->
-          <span style="--nx: -18px; --ny: -18px;" class="share-note-particle absolute -top-1 left-4 text-vermilion font-extrabold text-xs">♪</span>
-          <span style="--nx: 16px; --ny: -22px;" class="share-note-particle absolute -top-1 right-6 text-amber-400 font-extrabold text-xs">♫</span>
+        <div id="active-toast-pill" class="toast-enter bg-ink text-paper px-4 py-2.5 rounded-full shadow-xl border border-white/10 flex items-center gap-2 text-xs sm:text-sm font-bold max-w-[92vw]">
+          ${iconHtml}
+          <span class="truncate">${escapeHtml(message)}</span>
         </div>
       `;
 
+      clearTimeout(window.__toastTimer);
+      clearTimeout(window.__toastExitTimer);
+
+      window.__toastExitTimer = setTimeout(() => {
+        const pill = document.getElementById('active-toast-pill');
+        if (pill) {
+          pill.classList.remove('toast-enter');
+          pill.classList.add('toast-exit');
+        }
+      }, 2100);
+
       window.__toastTimer = setTimeout(() => {
         container.innerHTML = '';
-      }, 1300);
+      }, 2350);
     }
 
     function getTodayString() {
-      const d = new Date();
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, '0');
-      const day = String(d.getDate()).padStart(2, '0');
-      return `${y}-${m}-${day}`;
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
     }
 
     function escapeHtml(str) {
