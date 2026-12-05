@@ -565,67 +565,26 @@
               class="w-full rounded-lg border border-hairline bg-paper px-3.5 py-2.5 text-base sm:text-sm text-ink resize-none focus:outline-none focus:border-ink"></textarea>
           </div>
 
-          <!-- 研究用：印象評価＆音響特徴量セクション -->
-          <div class="rounded-xl border border-hairline bg-paper p-3.5 space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-extrabold text-ink">印象評価・音響特徴量（研究記録・任意）</span>
+          <!-- 音響特徴量（URLから自動取得・手動調整も可） -->
+          <div class="rounded-xl border border-hairline bg-paper p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold text-ink">音響特徴量（URLから自動取得・任意）</span>
               <span id="audio-feature-status" class="font-mono text-[10px] font-bold text-forest"></span>
             </div>
-
-            <!-- 印象タグ（複数選択） -->
-            <div class="space-y-1.5">
-              <span class="block text-[11px] font-bold text-inkMuted">印象タグ（複数選択可）</span>
-              <div id="impression-tags-selector" class="flex flex-wrap gap-1.5">
-                <!-- JSで描画 -->
-              </div>
-            </div>
-
-            <!-- 2次元感情スライダー（Valence / Arousal） -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-              <div class="bg-surface border border-hairline rounded-lg p-2.5 space-y-1">
-                <div class="flex items-center justify-between text-[11px] font-bold">
-                  <span class="text-inkMuted">感情価（Valence）</span>
-                  <span id="valence-value-label" class="font-mono text-ink">3 / 5</span>
-                </div>
-                <input id="single-valence-input" type="range" min="1" max="5" step="1" value="3"
-                  oninput="document.getElementById('valence-value-label').textContent = this.value + ' / 5'"
-                  class="w-full accent-vermilion cursor-pointer">
-                <div class="flex justify-between text-[10px] text-inkMuted">
-                  <span>切ない・暗い</span>
-                  <span>明るい・ポジティブ</span>
-                </div>
-              </div>
-
-              <div class="bg-surface border border-hairline rounded-lg p-2.5 space-y-1">
-                <div class="flex items-center justify-between text-[11px] font-bold">
-                  <span class="text-inkMuted">覚醒度（Arousal）</span>
-                  <span id="arousal-value-label" class="font-mono text-ink">3 / 5</span>
-                </div>
-                <input id="single-arousal-input" type="range" min="1" max="5" step="1" value="3"
-                  oninput="document.getElementById('arousal-value-label').textContent = this.value + ' / 5'"
-                  class="w-full accent-vermilion cursor-pointer">
-                <div class="flex justify-between text-[10px] text-inkMuted">
-                  <span>落ち着き・静か</span>
-                  <span>激しい・高揚</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- 音響特徴量（BPM・キー・エネルギー値） -->
-            <div class="grid grid-cols-3 gap-2 pt-0.5">
+            <div class="grid grid-cols-3 gap-2">
               <div>
                 <label for="single-bpm-input" class="block text-[10px] font-bold text-inkMuted mb-1">BPM（テンポ）</label>
-                <input id="single-bpm-input" type="number" min="40" max="260" placeholder="例: 128"
+                <input id="single-bpm-input" type="number" min="40" max="260" placeholder="自動取得"
                   class="w-full rounded-lg border border-hairline bg-surface px-2.5 py-1.5 font-mono text-xs text-ink focus:outline-none focus:border-ink">
               </div>
               <div>
                 <label for="single-key-input" class="block text-[10px] font-bold text-inkMuted mb-1">キー（調）</label>
-                <input id="single-key-input" type="text" placeholder="例: C Major"
+                <input id="single-key-input" type="text" placeholder="自動取得"
                   class="w-full rounded-lg border border-hairline bg-surface px-2.5 py-1.5 font-mono text-xs text-ink focus:outline-none focus:border-ink">
               </div>
               <div>
                 <label for="single-energy-input" class="block text-[10px] font-bold text-inkMuted mb-1">Energy (0-100)</label>
-                <input id="single-energy-input" type="number" min="0" max="100" placeholder="例: 78"
+                <input id="single-energy-input" type="number" min="0" max="100" placeholder="自動取得"
                   class="w-full rounded-lg border border-hairline bg-surface px-2.5 py-1.5 font-mono text-xs text-ink focus:outline-none focus:border-ink">
               </div>
             </div>
@@ -749,176 +708,116 @@
 
           <!-- コントラスト強調切替 -->
           <div class="flex items-center justify-between gap-3 pt-1 border-t border-hairline/70">
-            <div>
-              <p class="text-xs font-bold text-ink">文字・枠線のコントラスト強調</p>
-              <p class="text-[11px] text-inkMuted">薄い文字や境界線をくっきり見やすくします</p>
+          <button type="button" onclick="executeDeleteSong()"
+          class="px-4 py-2 rounded-lg bg-vermilion hover:bg-vermilionHover text-white text-xs sm:text-sm font-bold cursor-pointer">
+          削除する
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 6-3. モーダル：曲を聴きながら印象評価（研究記録） ==================== -->
+  <div id="eval-modal" class="hidden modal-backdrop fixed inset-0 z-50 bg-ink/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="modal-panel bg-surface rounded-t-3xl sm:rounded-2xl border border-hairline max-w-xl w-full max-h-[92dvh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="sm:hidden pt-2.5 pb-1 flex justify-center shrink-0">
+        <span class="w-10 h-1 rounded-full bg-hairline"></span>
+      </div>
+      <div class="px-5 sm:px-6 py-3.5 border-b border-hairline flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="text-base sm:text-lg font-extrabold tracking-tight text-ink">印象評価・研究記録</h3>
+          <p class="text-xs text-inkMuted">聴きながら自分の名前を選んでポチポチ記録できます</p>
+        </div>
+        <button type="button" onclick="closeModal('eval-modal')" title="閉じる" class="p-2 rounded-lg hover:bg-surfaceSubtle text-inkMuted hover:text-ink cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 sm:p-6 overflow-y-auto flex-1 space-y-4">
+        <input type="hidden" id="eval-song-id" value="">
+
+        <!-- 対象曲のサマリー＆音響特徴量 -->
+        <div id="eval-song-header" class="bg-paper border border-hairline rounded-xl p-3 space-y-2.5">
+          <!-- JSで描画 -->
+        </div>
+
+        <!-- 評価者の選択 -->
+        <div class="bg-paper border border-hairline rounded-xl p-3.5 space-y-3.5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <label for="eval-member-select" class="text-xs font-extrabold text-ink">評価するメンバー（あなたの名前）</label>
+            <select id="eval-member-select" onchange="onEvalMemberChange()"
+              class="rounded-lg border border-hairline bg-surface px-3 py-2 text-base sm:text-sm font-extrabold text-ink focus:outline-none focus:border-ink sm:min-w-[180px]">
+            </select>
+          </div>
+
+          <!-- 印象タグ（複数選択） -->
+          <div class="space-y-1.5">
+            <span class="block text-[11px] font-bold text-inkMuted">印象タグ（複数選択可・タップで切替）</span>
+            <div id="eval-tags-selector" class="flex flex-wrap gap-1.5">
+              <!-- JSで描画 -->
             </div>
-            <button id="high-contrast-toggle-btn" type="button" onclick="toggleHighContrastMode()" role="switch" aria-checked="false"
-              class="w-11 h-6 rounded-full bg-hairline p-0.5 transition-colors cursor-pointer shrink-0 flex items-center">
-              <span id="high-contrast-toggle-knob" class="w-5 h-5 rounded-full bg-white shadow-xs transition-transform translate-x-0"></span>
+          </div>
+
+          <!-- 感情価（Valence）5段階ワンタップボタン -->
+          <div class="bg-surface border border-hairline rounded-lg p-3 space-y-2">
+            <div class="flex items-center justify-between text-xs font-bold">
+              <span class="text-ink">感情価（Valence）</span>
+              <span id="eval-valence-label" class="font-mono text-vermilion font-extrabold">3 / 5</span>
+            </div>
+            <div id="eval-valence-buttons" class="grid grid-cols-5 gap-1.5">
+              <!-- JSで1〜5ボタン描画 -->
+            </div>
+            <div class="flex justify-between text-[10px] text-inkMuted">
+              <span>1: 切ない・暗い</span>
+              <span>5: 明るい・ポジティブ</span>
+            </div>
+          </div>
+
+          <!-- 覚醒度（Arousal）5段階ワンタップボタン -->
+          <div class="bg-surface border border-hairline rounded-lg p-3 space-y-2">
+            <div class="flex items-center justify-between text-xs font-bold">
+              <span class="text-ink">覚醒度（Arousal）</span>
+              <span id="eval-arousal-label" class="font-mono text-vermilion font-extrabold">3 / 5</span>
+            </div>
+            <div id="eval-arousal-buttons" class="grid grid-cols-5 gap-1.5">
+              <!-- JSで1〜5ボタン描画 -->
+            </div>
+            <div class="flex justify-between text-[10px] text-inkMuted">
+              <span>1: 落ち着き・静か</span>
+              <span>5: 激しい・高揚</span>
+            </div>
+          </div>
+
+          <!-- ひとこと感想メモ -->
+          <div>
+            <label for="eval-memo-input" class="block text-[11px] font-bold text-inkMuted mb-1">聴いた感想・気づきメモ（任意）</label>
+            <input id="eval-memo-input" type="text" placeholder="例：ベースのグルーヴが心地よい、後半にかけて高揚感がある"
+              class="w-full rounded-lg border border-hairline bg-surface px-3 py-2 text-base sm:text-xs text-ink focus:outline-none focus:border-ink">
+          </div>
+
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <button id="eval-delete-my-btn" type="button" onclick="deleteMyEvaluation()"
+              class="hidden px-3 py-2 rounded-lg border border-vermilion/30 bg-vermilion/5 hover:bg-vermilion/15 text-vermilion text-xs font-extrabold cursor-pointer">
+              この人の評価を削除
+            </button>
+            <button id="eval-submit-btn" type="button" onclick="submitSongEvaluation()"
+              class="ripple-btn ml-auto px-5 py-2.5 rounded-xl bg-vermilion hover:bg-vermilionHover text-white text-xs sm:text-sm font-extrabold shadow-sm cursor-pointer">
+              評価を保存する
             </button>
           </div>
         </div>
 
-        <!-- 2. 折りたたみ：ゼミメンバー9人の名前設定 -->
-        <details class="rounded-xl border border-hairline bg-paper p-4">
-          <summary class="flex items-center justify-between cursor-pointer list-none">
-            <div class="flex items-center gap-2">
-              <span class="text-xs sm:text-sm font-extrabold text-ink">ゼミメンバー9人の名前設定</span>
-              <span class="font-mono text-[10px] text-inkMuted">8名 + 先生</span>
-            </div>
-            <svg class="w-4 h-4 text-inkMuted" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
-            </svg>
-          </summary>
-
-          <div class="mt-3.5 pt-3 border-t border-hairline space-y-3">
-            <div id="members-edit-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <!-- JSで9人分描画 -->
-            </div>
-
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-              <button type="button" onclick="copyShareableUrlWithGas()"
-                class="px-3.5 py-2 rounded-lg border border-hairline bg-surface hover:bg-surfaceSubtle text-xs font-bold text-ink cursor-pointer">
-                共有用URLをコピー（設定込み）
-              </button>
-              <button type="button" onclick="saveMembersList()"
-                class="ripple-btn px-4 py-2 rounded-lg bg-ink hover:bg-ink/88 text-paper text-xs font-extrabold cursor-pointer">
-                9人分の名前を保存
-              </button>
-            </div>
+        <!-- みんなの評価一覧 -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-extrabold text-ink">みんなの評価一覧</h4>
+            <span id="eval-list-count" class="font-mono text-[11px] font-bold text-inkMuted">0件</span>
           </div>
-        </details>
-
-        <!-- 3. 折りたたみ：Slack自動通知＆研究室資産CSV出力 -->
-        <details class="rounded-xl border border-hairline bg-paper p-4">
-          <summary class="flex items-center justify-between cursor-pointer list-none">
-            <div class="flex items-center gap-2">
-              <span class="text-xs sm:text-sm font-extrabold text-ink">Slack自動通知・研究データCSV出力</span>
-            </div>
-            <svg class="w-4 h-4 text-inkMuted" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
-            </svg>
-          </summary>
-
-          <div class="mt-3.5 pt-3 border-t border-hairline space-y-3">
-            <label for="slack-webhook-input" class="block text-xs font-bold text-ink">Slack Incoming Webhook URL（任意）</label>
-            <p class="text-[11px] text-inkMuted leading-relaxed">設定すると、アプリから曲を追加した瞬間にゼミのSlackチャンネルへ自動で曲名・コメント・URLが投稿されます。</p>
-            <div class="flex gap-2">
-              <input id="slack-webhook-input" type="url" placeholder="https://hooks.slack.com/services/..."
-                class="flex-1 min-w-0 rounded-lg border border-hairline bg-surface px-3 py-2 font-mono text-xs text-ink focus:outline-none focus:border-ink">
-              <button type="button" onclick="saveSlackWebhookUrl()"
-                class="px-3.5 py-2 rounded-lg bg-ink hover:bg-ink/88 text-paper text-xs font-extrabold whitespace-nowrap cursor-pointer shrink-0">
-                保存
-              </button>
-            </div>
-            <div class="flex items-center justify-between pt-1">
-              <button type="button" onclick="testSlackNotification()"
-                class="text-[11px] font-bold text-vermilion hover:underline cursor-pointer">
-                Slackテスト通知を送信 →
-              </button>
-              <button type="button" onclick="exportResearchCsv()"
-                class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-forest text-white text-xs font-extrabold cursor-pointer">
-                <span>全データCSVダウンロード</span>
-              </button>
-            </div>
+          <div id="eval-members-list" class="space-y-2">
+            <!-- JSで描画 -->
           </div>
-        </details>
-
-        <!-- 4. 折りたたみ：DEV 開発用（GAS同期・データベース接続設定） -->
-        <details id="dev-settings-details" class="rounded-xl border border-hairline bg-paper p-4">
-          <summary class="flex items-center justify-between cursor-pointer list-none">
-            <div class="flex items-center gap-2">
-              <span class="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-ink text-paper">DEV</span>
-              <span class="text-xs sm:text-sm font-extrabold text-ink">開発用（データベース同期・GAS連携設定）</span>
-            </div>
-            <svg class="w-4 h-4 text-inkMuted" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
-            </svg>
-          </summary>
-
-          <div class="mt-4 pt-3.5 border-t border-hairline space-y-3">
-            <div class="flex items-center justify-between gap-2 bg-surface border border-hairline rounded-lg px-3 py-2">
-              <div class="flex items-center gap-2">
-                <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-inkMuted"></span>
-                <span id="sync-status-text" class="text-xs font-bold text-ink">ローカル保存モード</span>
-              </div>
-              <button type="button" onclick="syncSongsFromGas(true)"
-                class="px-2.5 py-1 rounded-md bg-surfaceSubtle hover:bg-hairline text-[11px] font-extrabold text-ink cursor-pointer">
-                今すぐ同期
-              </button>
-            </div>
-
-            <div>
-              <label for="gas-url-input" class="block text-xs font-bold text-ink mb-1">Google Apps Script WebアプリURL</label>
-              <input id="gas-url-input" type="url" placeholder="https://script.google.com/macros/s/.../exec"
-                class="w-full rounded-lg border border-hairline bg-surface px-3 py-2 font-mono text-xs text-ink focus:outline-none focus:border-ink">
-            </div>
-
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <button type="button" onclick="clearGasUrl()"
-                class="px-3 py-1.5 rounded-lg border border-hairline bg-surface hover:bg-surfaceSubtle text-xs font-bold text-inkMuted cursor-pointer">
-                連携解除
-              </button>
-              <button type="button" onclick="saveGasUrlSettings()"
-                class="px-4 py-2 rounded-lg bg-vermilion hover:bg-vermilionHover text-white text-xs font-extrabold cursor-pointer">
-                保存して接続
-              </button>
-            </div>
-
-            <div class="pt-2 border-t border-hairline flex items-center justify-between gap-2">
-              <span class="text-[11px] text-inkMuted">研究項目（年度・印象・BPM等）対応GASコード</span>
-              <button type="button" onclick="copyExtendedGasCode()"
-                class="px-2.5 py-1 rounded-md border border-hairline bg-surface hover:bg-surfaceSubtle text-[11px] font-bold text-ink cursor-pointer">
-                コード.gs をコピー
-              </button>
-            </div>
-          </div>
-        </details>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== 6. カスタム確認ダイアログ（編集破棄確認用） ==================== -->
-  <div id="confirm-discard-modal" class="hidden fixed inset-0 z-[70] bg-ink/60 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-surface rounded-2xl border border-hairline max-w-sm w-full p-5 shadow-2xl space-y-4">
-      <div class="space-y-1.5">
-        <h4 class="text-base font-extrabold text-ink">編集内容を破棄しますか？</h4>
-        <p class="text-xs sm:text-sm text-inkMuted leading-relaxed">
-          編集中の内容は消えますがよろしいですか？
-        </p>
-      </div>
-      <div class="flex items-center justify-end gap-2 pt-1">
-        <button onclick="cancelDiscardAddModal()"
-          class="px-4 py-2 rounded-lg border border-hairline bg-surface hover:bg-surfaceSubtle text-xs sm:text-sm font-bold text-ink cursor-pointer">
-          入力を続ける
-        </button>
-        <button onclick="confirmDiscardAddModal()"
-          class="px-4 py-2 rounded-lg bg-vermilion hover:bg-vermilionHover text-white text-xs sm:text-sm font-bold cursor-pointer">
-          破棄して閉じる
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== 6-2. カスタム確認ダイアログ（曲削除確認用） ==================== -->
-  <div id="confirm-delete-modal" class="hidden fixed inset-0 z-[70] bg-ink/60 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-surface rounded-2xl border border-hairline max-w-sm w-full p-5 shadow-2xl space-y-4">
-      <div class="space-y-1.5">
-        <h4 class="text-base font-extrabold text-ink">この曲を削除しますか？</h4>
-        <p id="confirm-delete-message" class="text-xs sm:text-sm text-inkMuted leading-relaxed">
-          削除した曲は元に戻せません。よろしいですか？
-        </p>
-      </div>
-      <div class="flex items-center justify-end gap-2 pt-1">
-        <button type="button" onclick="cancelDeleteSongModal()"
-          class="px-4 py-2 rounded-lg border border-hairline bg-surface hover:bg-surfaceSubtle text-xs sm:text-sm font-bold text-ink cursor-pointer">
-          キャンセル
-        </button>
-        <button type="button" onclick="executeDeleteSong()"
-          class="px-4 py-2 rounded-lg bg-vermilion hover:bg-vermilionHover text-white text-xs sm:text-sm font-bold cursor-pointer">
-          削除する
-        </button>
+        </div>
       </div>
     </div>
   </div>
@@ -940,6 +839,7 @@
       MY_APP: 'zemi_tune_my_app_v1',
       LISTENED: 'zemi_tune_listened_v1',
       LAST_MEMBER: 'zemi_tune_last_member_v1',
+      LAST_EVALUATOR: 'zemi_tune_last_evaluator_v1',
       VIEW_MODE: 'zemi_tune_view_mode_v1',
       FONT_SIZE: 'zemi_tune_font_size_v1',
       HIGH_CONTRAST: 'zemi_tune_high_contrast_v1'
@@ -948,6 +848,11 @@
     const IMPRESSION_TAGS = [
       '疾走感', 'チル・落ち着く', 'エモい', '明るい',
       '切ない', '実験的', '懐かしい', 'グルーヴ'
+    ];
+
+    const PITCH_CLASS_NAMES = [
+      'C', 'C#', 'D', 'D#', 'E', 'F',
+      'F#', 'G', 'G#', 'A', 'A#', 'B'
     ];
 
     const DEFAULT_MEMBERS = [
@@ -981,7 +886,10 @@
       highContrast: false,
       rouletteSong: null,
       rouletteSpinning: false,
-      selectedTags: new Set()
+      evalSongId: '',
+      evalSelectedTags: new Set(),
+      evalValence: 3,
+      evalArousal: 3
     };
 
     // GASへの書き込み反映タイムラグ中にローカル追加曲が消えないよう一時保持するマップ
@@ -1032,7 +940,7 @@
       try {
         const savedSongs = JSON.parse(localStorage.getItem(STORAGE_KEYS.SONGS) || '[]');
         if (Array.isArray(savedSongs)) {
-          state.songs = savedSongs;
+          state.songs = savedSongs.map((s, idx) => normalizeSongItem(s, idx));
         }
       } catch (e) {}
 
@@ -1136,6 +1044,57 @@
         result.push(name || DEFAULT_MEMBERS[i]);
       }
       return result;
+    }
+
+    function normalizeSongItem(item, idx = 0) {
+      const memberName = displayCleanText(item.member || state.members[0]);
+      const legacyTags = Array.isArray(item.tags)
+        ? item.tags
+        : String(item.tags || '').split(/[,、;]/).map(s => s.trim()).filter(Boolean);
+      const legacyValence = Number(item.valence) || 3;
+      const legacyArousal = Number(item.arousal) || 3;
+
+      let evaluations = [];
+      if (Array.isArray(item.evaluations)) {
+        evaluations = item.evaluations;
+      } else if (typeof item.evaluations === 'string' && item.evaluations.trim().startsWith('[')) {
+        try {
+          const parsed = JSON.parse(item.evaluations);
+          if (Array.isArray(parsed)) evaluations = parsed;
+        } catch (e) {}
+      }
+
+      // 旧形式で登録されていたタグ・感情値がある場合は投稿者の評価として引き継ぐ
+      if (evaluations.length === 0 && (legacyTags.length > 0 || (item.valence && Number(item.valence) !== 3) || (item.arousal && Number(item.arousal) !== 3))) {
+        evaluations = [{
+          evaluator: memberName,
+          tags: legacyTags,
+          valence: legacyValence,
+          arousal: legacyArousal,
+          memo: '',
+          updatedAt: item.date || getTodayString()
+        }];
+      }
+
+      return {
+        id: String(item.id || `row-${item.rowIndex || idx + 2}`),
+        rowIndex: item.rowIndex || (idx + 2),
+        date: item.date || '',
+        academicTerm: item.academicTerm || getAcademicTerm(item.date),
+        member: memberName,
+        title: displayCleanText(item.title || '無題'),
+        artist: displayCleanText(item.artist || ''),
+        url: item.url || '',
+        comment: displayCleanText(item.comment || ''),
+        artwork: item.artwork || '',
+        tags: legacyTags,
+        valence: legacyValence,
+        arousal: legacyArousal,
+        bpm: item.bpm ? Number(item.bpm) : '',
+        musicalKey: displayCleanText(item.musicalKey || ''),
+        energy: (item.energy !== undefined && item.energy !== '') ? Number(item.energy) : '',
+        evaluations
+      };
     }
 
     function saveSongsToLocal() {
@@ -1298,26 +1257,7 @@
           : (Array.isArray(data.songs) ? data.songs : (Array.isArray(data.data) ? data.data : null));
 
         if (rawList) {
-          const remoteSongs = rawList.map((item, idx) => ({
-            id: String(item.id || `row-${item.rowIndex || idx + 2}`),
-            rowIndex: item.rowIndex || (idx + 2),
-            date: item.date || '',
-            academicTerm: item.academicTerm || getAcademicTerm(item.date),
-            member: displayCleanText(item.member || state.members[0]),
-            title: displayCleanText(item.title || '無題'),
-            artist: displayCleanText(item.artist || ''),
-            url: item.url || '',
-            comment: displayCleanText(item.comment || ''),
-            artwork: item.artwork || '',
-            tags: Array.isArray(item.tags)
-              ? item.tags
-              : String(item.tags || '').split(/[,、]/).map(s => s.trim()).filter(Boolean),
-            valence: Number(item.valence) || 3,
-            arousal: Number(item.arousal) || 3,
-            bpm: item.bpm ? Number(item.bpm) : '',
-            musicalKey: displayCleanText(item.musicalKey || ''),
-            energy: (item.energy !== undefined && item.energy !== '') ? Number(item.energy) : ''
-          }));
+          const remoteSongs = rawList.map((item, idx) => normalizeSongItem(item, idx));
 
           // 直前に追加した曲がGAS側にまだ反映されていない場合は消えずに維持する
           const now = Date.now();
@@ -1928,7 +1868,13 @@
       const cleanComment = displayCleanText(song.comment);
       const dateLabel = formatShortDate(song.date);
       const safeId = escapeHtml(String(song.id)).replace(/'/g, "\\'");
-      const tags = Array.isArray(song.tags) ? song.tags.slice(0, 2) : [];
+      const evals = Array.isArray(song.evaluations) ? song.evaluations : [];
+      const evalCount = evals.length;
+
+      // 全評価者から集まった印象タグ（重複除去して最大3個表示）
+      const aggregatedTags = Array.from(new Set(
+        evals.flatMap(ev => Array.isArray(ev.tags) ? ev.tags : [])
+      )).slice(0, 3);
 
       return `
         <article style="--stagger: ${Math.min(staggerIdx, 18)}"
@@ -1984,17 +1930,27 @@
                 </p>
               ` : ''}
 
-              ${(tags.length > 0 || song.bpm) ? `
+              ${(aggregatedTags.length > 0 || song.bpm || song.musicalKey) ? `
                 <div class="flex flex-wrap items-center gap-1 pt-0.5">
-                  ${tags.map(t => `<span class="px-1.5 py-0.5 rounded bg-surfaceSubtle text-[10px] font-bold text-inkMuted">#${escapeHtml(t)}</span>`).join('')}
+                  ${aggregatedTags.map(t => `<span class="px-1.5 py-0.5 rounded bg-surfaceSubtle text-[10px] font-bold text-inkMuted">#${escapeHtml(t)}</span>`).join('')}
                   ${song.bpm ? `<span class="px-1.5 py-0.5 rounded bg-surfaceSubtle font-mono text-[10px] font-bold text-inkMuted">${escapeHtml(String(song.bpm))}BPM</span>` : ''}
+                  ${song.musicalKey ? `<span class="px-1.5 py-0.5 rounded bg-surfaceSubtle font-mono text-[10px] font-bold text-inkMuted">${escapeHtml(displayCleanText(song.musicalKey))}</span>` : ''}
                 </div>
               ` : ''}
             </div>
 
-            <!-- カード下部：日付 & 再生リンク -->
+            <!-- カード下部：評価ボタン & 再生リンク -->
             <div class="pt-2 border-t border-hairline/70 flex items-center justify-between gap-1.5 min-w-0">
-              <span class="font-mono text-[11px] text-inkMuted shrink-0">${escapeHtml(dateLabel)}</span>
+              <button type="button" onclick="openEvalModal('${safeId}', event)" title="聴きながら印象評価を記録"
+                class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-extrabold cursor-pointer shrink-0 ${
+                  evalCount > 0
+                    ? 'bg-vermilion/10 border-vermilion/30 text-vermilion hover:bg-vermilion/15'
+                    : 'bg-paper hover:bg-surfaceSubtle border-hairline text-inkMuted hover:text-ink'
+                }">
+                <span>評価</span>
+                ${evalCount > 0 ? `<span class="font-mono text-[10px] font-bold">${evalCount}</span>` : ''}
+              </button>
+
               <a href="${escapeHtml(playUrl)}" target="_blank" rel="noopener noreferrer" role="button"
                 class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-paper hover:bg-surfaceSubtle border border-hairline text-[11px] font-extrabold text-ink shrink-0">
                 <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color: ${appCfg.color}"></span>
@@ -2017,10 +1973,11 @@
       const cleanComment = displayCleanText(song.comment);
       const dateLabel = formatShortDate(song.date);
       const safeId = escapeHtml(String(song.id)).replace(/'/g, "\\'");
+      const evalCount = Array.isArray(song.evaluations) ? song.evaluations.length : 0;
 
       return `
         <div style="--stagger: ${Math.min(staggerIdx, 24)}"
-          class="card-enter px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2.5 sm:gap-3 hover:bg-paper/70 transition-colors ${isListened ? 'opacity-60' : ''}">
+          class="card-enter px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 sm:gap-3 hover:bg-paper/70 transition-colors ${isListened ? 'opacity-60' : ''}">
           <!-- 左：小型サムネイル + 曲情報 -->
           <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
             <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-lg bg-surfaceSubtle border border-hairline overflow-hidden shrink-0 flex items-center justify-center">
@@ -2039,6 +1996,7 @@
                 </span>
                 ${dateLabel ? `<span class="font-mono text-[10px] text-inkMuted shrink-0">${escapeHtml(dateLabel)}</span>` : ''}
                 ${song.bpm ? `<span class="hidden sm:inline font-mono text-[10px] text-inkMuted shrink-0">· ${escapeHtml(String(song.bpm))}BPM</span>` : ''}
+                ${song.musicalKey ? `<span class="hidden sm:inline font-mono text-[10px] text-inkMuted shrink-0">· ${escapeHtml(displayCleanText(song.musicalKey))}</span>` : ''}
               </div>
               <p class="text-xs sm:text-sm font-extrabold text-ink truncate">
                 ${escapeHtml(cleanTitle)}
@@ -2049,7 +2007,16 @@
           </div>
 
           <!-- 右：操作ボタン群 -->
-          <div class="flex items-center gap-1.5 shrink-0">
+          <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+            <button type="button" onclick="openEvalModal('${safeId}', event)" title="印象評価を記録"
+              class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border text-[11px] font-extrabold cursor-pointer ${
+                evalCount > 0
+                  ? 'bg-vermilion/10 border-vermilion/30 text-vermilion hover:bg-vermilion/15'
+                  : 'bg-paper hover:bg-surfaceSubtle border-hairline text-inkMuted hover:text-ink'
+              }">
+              <span>評価</span>
+              ${evalCount > 0 ? `<span class="font-mono text-[10px] font-bold">${evalCount}</span>` : ''}
+            </button>
             <a href="${escapeHtml(playUrl)}" target="_blank" rel="noopener noreferrer" role="button"
               class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-paper hover:bg-surfaceSubtle border border-hairline text-[11px] font-extrabold text-ink">
               <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color: ${appCfg.color}"></span>
@@ -2080,34 +2047,6 @@
     // ==========================================
     // 6. 曲の追加・編集・削除モーダル
     // ==========================================
-    function renderImpressionTagChips() {
-      const container = document.getElementById('impression-tags-selector');
-      if (!container) return;
-      container.innerHTML = IMPRESSION_TAGS.map((tag) => {
-        const selected = state.selectedTags.has(tag);
-        const safeTag = escapeHtml(tag).replace(/'/g, "\\'");
-        return `
-          <button type="button" onclick="toggleImpressionTag('${safeTag}')"
-            class="px-2.5 py-1 rounded-full text-[11px] font-bold border cursor-pointer ${
-              selected
-                ? 'bg-vermilion text-white border-vermilion'
-                : 'bg-surface hover:bg-surfaceSubtle text-inkMuted border-hairline'
-            }">
-            #${escapeHtml(tag)}
-          </button>
-        `;
-      }).join('');
-    }
-
-    function toggleImpressionTag(tag) {
-      if (state.selectedTags.has(tag)) {
-        state.selectedTags.delete(tag);
-      } else {
-        state.selectedTags.add(tag);
-      }
-      renderImpressionTagChips();
-    }
-
     function populateMemberSelect(selectedMember) {
       const select = document.getElementById('single-member-select');
       if (!select) return;
@@ -2159,8 +2098,7 @@
         url: document.getElementById('single-url-input')?.value || '',
         title: document.getElementById('single-title-input')?.value || '',
         artist: document.getElementById('single-artist-input')?.value || '',
-        comment: document.getElementById('single-comment-input')?.value || '',
-        tags: Array.from(state.selectedTags).sort()
+        comment: document.getElementById('single-comment-input')?.value || ''
       });
     }
 
@@ -2176,14 +2114,6 @@
       document.getElementById('single-comment-input').value = '';
       document.getElementById('autofetch-status').textContent = '';
       document.getElementById('audio-feature-status').textContent = '';
-
-      state.selectedTags.clear();
-      renderImpressionTagChips();
-
-      document.getElementById('single-valence-input').value = '3';
-      document.getElementById('valence-value-label').textContent = '3 / 5';
-      document.getElementById('single-arousal-input').value = '3';
-      document.getElementById('arousal-value-label').textContent = '3 / 5';
       document.getElementById('single-bpm-input').value = '';
       document.getElementById('single-key-input').value = '';
       document.getElementById('single-energy-input').value = '';
@@ -2217,16 +2147,6 @@
       document.getElementById('single-comment-input').value = displayCleanText(song.comment);
       document.getElementById('autofetch-status').textContent = '';
       document.getElementById('audio-feature-status').textContent = '';
-
-      state.selectedTags = new Set(Array.isArray(song.tags) ? song.tags : []);
-      renderImpressionTagChips();
-
-      const val = Number(song.valence) || 3;
-      const aro = Number(song.arousal) || 3;
-      document.getElementById('single-valence-input').value = String(val);
-      document.getElementById('valence-value-label').textContent = `${val} / 5`;
-      document.getElementById('single-arousal-input').value = String(aro);
-      document.getElementById('arousal-value-label').textContent = `${aro} / 5`;
       document.getElementById('single-bpm-input').value = song.bpm ? String(song.bpm) : '';
       document.getElementById('single-key-input').value = displayCleanText(song.musicalKey || '');
       document.getElementById('single-energy-input').value = (song.energy !== undefined && song.energy !== '') ? String(song.energy) : '';
@@ -2294,9 +2214,6 @@
       const comment = commentInput ? commentInput.value.trim() : '';
       const artwork = artworkInput ? artworkInput.value.trim() : '';
 
-      const tagsArr = Array.from(state.selectedTags);
-      const valence = Number(document.getElementById('single-valence-input')?.value || 3);
-      const arousal = Number(document.getElementById('single-arousal-input')?.value || 3);
       const bpmRaw = document.getElementById('single-bpm-input')?.value.trim() || '';
       const musicalKey = document.getElementById('single-key-input')?.value.trim() || '';
       const energyRaw = document.getElementById('single-energy-input')?.value.trim() || '';
@@ -2329,8 +2246,9 @@
         if (editId) {
           const idx = state.songs.findIndex(s => String(s.id) === editId);
           if (idx !== -1) {
+            const existingSong = state.songs[idx];
             const updatedSong = {
-              ...state.songs[idx],
+              ...existingSong,
               date: targetDate,
               academicTerm,
               member,
@@ -2339,9 +2257,6 @@
               url: rawUrl,
               comment,
               artwork,
-              tags: tagsArr,
-              valence,
-              arousal,
               bpm: bpmRaw ? Number(bpmRaw) : '',
               musicalKey,
               energy: energyRaw !== '' ? Number(energyRaw) : ''
@@ -2350,25 +2265,7 @@
             saveSongsToLocal();
 
             if (state.gasUrl) {
-              await postToGas({
-                action: 'update',
-                id: editId,
-                rowIndex: updatedSong.rowIndex,
-                date: targetDate,
-                academicTerm,
-                member: sanitizeForSheets(member),
-                title: sanitizeForSheets(title),
-                artist: sanitizeForSheets(artist),
-                url: rawUrl,
-                comment: sanitizeForSheets(comment),
-                artwork,
-                tags: tagsArr.join(', '),
-                valence,
-                arousal,
-                bpm: bpmRaw ? Number(bpmRaw) : '',
-                musicalKey: sanitizeForSheets(musicalKey),
-                energy: energyRaw !== '' ? Number(energyRaw) : ''
-              });
+              await postToGas(buildGasSongPayload('update', updatedSong));
             }
           }
           closeModal('add-modal');
@@ -2387,12 +2284,13 @@
             url: rawUrl,
             comment,
             artwork,
-            tags: tagsArr,
-            valence,
-            arousal,
+            tags: [],
+            valence: 3,
+            arousal: 3,
             bpm: bpmRaw ? Number(bpmRaw) : '',
             musicalKey,
-            energy: energyRaw !== '' ? Number(energyRaw) : ''
+            energy: energyRaw !== '' ? Number(energyRaw) : '',
+            evaluations: []
           };
 
           pendingCreatedSongs.set(newId, { song: newSong, createdAt: Date.now() });
@@ -2401,24 +2299,7 @@
           saveSongsToLocal();
 
           if (state.gasUrl) {
-            await postToGas({
-              action: 'create',
-              id: newId,
-              date: targetDate,
-              academicTerm,
-              member: sanitizeForSheets(member),
-              title: sanitizeForSheets(title),
-              artist: sanitizeForSheets(artist),
-              url: rawUrl,
-              comment: sanitizeForSheets(comment),
-              artwork,
-              tags: tagsArr.join(', '),
-              valence,
-              arousal,
-              bpm: bpmRaw ? Number(bpmRaw) : '',
-              musicalKey: sanitizeForSheets(musicalKey),
-              energy: energyRaw !== '' ? Number(energyRaw) : ''
-            });
+            await postToGas(buildGasSongPayload('create', newSong));
           }
 
           const weekLabel = formatWednesdayLabel(getSeminarWednesdayIso(targetDate));
@@ -2439,6 +2320,38 @@
         if (submitBtn) submitBtn.disabled = false;
         if (submitText) submitText.textContent = editId ? '変更を保存する' : 'この曲を追加する';
       }
+    }
+
+    function buildGasSongPayload(action, song) {
+      const evals = Array.isArray(song.evaluations) ? song.evaluations : [];
+      const aggregatedTags = Array.from(new Set(evals.flatMap(ev => Array.isArray(ev.tags) ? ev.tags : [])));
+      const avgValence = evals.length > 0
+        ? Math.round((evals.reduce((sum, ev) => sum + (Number(ev.valence) || 3), 0) / evals.length) * 10) / 10
+        : (song.valence || 3);
+      const avgArousal = evals.length > 0
+        ? Math.round((evals.reduce((sum, ev) => sum + (Number(ev.arousal) || 3), 0) / evals.length) * 10) / 10
+        : (song.arousal || 3);
+
+      return {
+        action,
+        id: song.id,
+        rowIndex: song.rowIndex,
+        date: song.date,
+        academicTerm: song.academicTerm || getAcademicTerm(song.date),
+        member: sanitizeForSheets(song.member),
+        title: sanitizeForSheets(song.title),
+        artist: sanitizeForSheets(song.artist),
+        url: song.url || '',
+        comment: sanitizeForSheets(song.comment),
+        artwork: song.artwork || '',
+        tags: aggregatedTags.join(', '),
+        valence: avgValence,
+        arousal: avgArousal,
+        bpm: song.bpm !== '' && song.bpm !== undefined ? Number(song.bpm) : '',
+        musicalKey: sanitizeForSheets(song.musicalKey || ''),
+        energy: song.energy !== '' && song.energy !== undefined ? Number(song.energy) : '',
+        evaluations: JSON.stringify(evals)
+      };
     }
 
     function deleteCurrentSong() {
@@ -2483,6 +2396,335 @@
     }
 
     // ==========================================
+    // 7. 聴きながら印象評価モーダル（メンバー別）
+    // ==========================================
+    function openEvalModal(songId, event) {
+      if (event) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      const song = state.songs.find(s => String(s.id) === String(songId));
+      if (!song) return;
+
+      state.evalSongId = String(song.id);
+      document.getElementById('eval-song-id').value = state.evalSongId;
+
+      // メンバー選択肢をセット（前回評価したメンバーを優先選択）
+      const memberSelect = document.getElementById('eval-member-select');
+      if (memberSelect) {
+        memberSelect.innerHTML = state.members.map(m =>
+          `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`
+        ).join('');
+        const lastEvalMember = localStorage.getItem(STORAGE_KEYS.LAST_EVALUATOR)
+          || localStorage.getItem(STORAGE_KEYS.LAST_MEMBER)
+          || state.members[0];
+        if (state.members.includes(lastEvalMember)) {
+          memberSelect.value = lastEvalMember;
+        }
+      }
+
+      renderEvalSongHeader(song);
+      onEvalMemberChange();
+      renderEvalMembersList(song);
+
+      document.getElementById('eval-modal').classList.remove('hidden');
+    }
+
+    function renderEvalSongHeader(song) {
+      const headerEl = document.getElementById('eval-song-header');
+      if (!headerEl) return;
+
+      const artUrl = getSongArtworkUrl(song);
+      const appCfg = APP_CONFIG[state.myApp] || APP_CONFIG.spotify;
+      const playUrl = buildPlaybackUrl(song, state.myApp);
+      const cleanTitle = displayCleanText(song.title);
+      const cleanArtist = displayCleanText(song.artist);
+      const cleanMember = displayCleanText(song.member);
+
+      headerEl.innerHTML = `
+        <div class="flex items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2.5 min-w-0 flex-1">
+            <div class="w-12 h-12 rounded-lg bg-surfaceSubtle border border-hairline overflow-hidden shrink-0 flex items-center justify-center">
+              ${artUrl
+                ? `<img src="${escapeHtml(artUrl)}" alt="" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">`
+                : ''}
+              <div class="${artUrl ? 'hidden' : 'flex'} w-full h-full items-center justify-center bg-ink text-paper">
+                <div class="w-4 h-4 rounded-full bg-vermilion border border-paper"></div>
+              </div>
+            </div>
+            <div class="min-w-0 flex-1">
+              <p class="text-[10px] font-bold text-inkMuted truncate">選曲：${escapeHtml(cleanMember)}</p>
+              <p class="text-xs sm:text-sm font-extrabold text-ink truncate">${escapeHtml(cleanTitle)}</p>
+              <p class="text-[11px] font-medium text-inkMuted truncate">${escapeHtml(cleanArtist)}</p>
+            </div>
+          </div>
+
+          <a href="${escapeHtml(playUrl)}" target="_blank" rel="noopener noreferrer" role="button"
+            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-surface hover:bg-surfaceSubtle border border-hairline text-xs font-extrabold text-ink shrink-0">
+            <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color: ${appCfg.color}"></span>
+            <span>聴く</span>
+            <span class="text-vermilion">→</span>
+          </a>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-hairline/70 text-[11px]">
+          <span class="font-bold text-inkMuted">音響特徴量:</span>
+          <span class="font-mono font-bold px-2 py-0.5 rounded bg-surface border border-hairline text-ink">
+            BPM: ${song.bpm ? escapeHtml(String(song.bpm)) : '未取得'}
+          </span>
+          <span class="font-mono font-bold px-2 py-0.5 rounded bg-surface border border-hairline text-ink">
+            Key: ${song.musicalKey ? escapeHtml(displayCleanText(song.musicalKey)) : '未取得'}
+          </span>
+          ${song.energy !== '' && song.energy !== undefined ? `
+            <span class="font-mono font-bold px-2 py-0.5 rounded bg-surface border border-hairline text-ink">
+              Energy: ${escapeHtml(String(song.energy))}
+            </span>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function onEvalMemberChange() {
+      const song = state.songs.find(s => String(s.id) === String(state.evalSongId));
+      const memberSelect = document.getElementById('eval-member-select');
+      const memoInput = document.getElementById('eval-memo-input');
+      const deleteMyBtn = document.getElementById('eval-delete-my-btn');
+      if (!song || !memberSelect) return;
+
+      const evaluator = memberSelect.value;
+      try {
+        localStorage.setItem(STORAGE_KEYS.LAST_EVALUATOR, evaluator);
+      } catch (e) {}
+
+      const evals = Array.isArray(song.evaluations) ? song.evaluations : [];
+      const existing = evals.find(ev => displayCleanText(ev.evaluator) === evaluator);
+
+      if (existing) {
+        state.evalSelectedTags = new Set(Array.isArray(existing.tags) ? existing.tags : []);
+        state.evalValence = Number(existing.valence) || 3;
+        state.evalArousal = Number(existing.arousal) || 3;
+        if (memoInput) memoInput.value = displayCleanText(existing.memo || '');
+        if (deleteMyBtn) deleteMyBtn.classList.remove('hidden');
+      } else {
+        state.evalSelectedTags = new Set();
+        state.evalValence = 3;
+        state.evalArousal = 3;
+        if (memoInput) memoInput.value = '';
+        if (deleteMyBtn) deleteMyBtn.classList.add('hidden');
+      }
+
+      renderEvalTagChips();
+      renderEvalScaleButtons();
+    }
+
+    function renderEvalTagChips() {
+      const container = document.getElementById('eval-tags-selector');
+      if (!container) return;
+      container.innerHTML = IMPRESSION_TAGS.map((tag) => {
+        const selected = state.evalSelectedTags.has(tag);
+        const safeTag = escapeHtml(tag).replace(/'/g, "\\'");
+        return `
+          <button type="button" onclick="toggleEvalTag('${safeTag}')"
+            class="px-3 py-1.5 rounded-full text-xs font-bold border cursor-pointer ${
+              selected
+                ? 'bg-vermilion text-white border-vermilion shadow-2xs'
+                : 'bg-surface hover:bg-surfaceSubtle text-ink border-hairline'
+            }">
+            #${escapeHtml(tag)}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function toggleEvalTag(tag) {
+      if (state.evalSelectedTags.has(tag)) {
+        state.evalSelectedTags.delete(tag);
+      } else {
+        state.evalSelectedTags.add(tag);
+      }
+      renderEvalTagChips();
+    }
+
+    function setEvalValence(val) {
+      state.evalValence = Number(val) || 3;
+      renderEvalScaleButtons();
+    }
+
+    function setEvalArousal(val) {
+      state.evalArousal = Number(val) || 3;
+      renderEvalScaleButtons();
+    }
+
+    function renderEvalScaleButtons() {
+      const valContainer = document.getElementById('eval-valence-buttons');
+      const aroContainer = document.getElementById('eval-arousal-buttons');
+      const valLabel = document.getElementById('eval-valence-label');
+      const aroLabel = document.getElementById('eval-arousal-label');
+
+      if (valLabel) valLabel.textContent = `${state.evalValence} / 5`;
+      if (aroLabel) aroLabel.textContent = `${state.evalArousal} / 5`;
+
+      if (valContainer) {
+        valContainer.innerHTML = [1, 2, 3, 4, 5].map((n) => {
+          const active = state.evalValence === n;
+          return `
+            <button type="button" onclick="setEvalValence(${n})"
+              class="py-2 rounded-lg font-mono text-xs sm:text-sm font-extrabold border cursor-pointer ${
+                active
+                  ? 'bg-ink text-paper border-ink'
+                  : 'bg-paper hover:bg-surfaceSubtle text-ink border-hairline'
+              }">
+              ${n}
+            </button>
+          `;
+        }).join('');
+      }
+
+      if (aroContainer) {
+        aroContainer.innerHTML = [1, 2, 3, 4, 5].map((n) => {
+          const active = state.evalArousal === n;
+          return `
+            <button type="button" onclick="setEvalArousal(${n})"
+              class="py-2 rounded-lg font-mono text-xs sm:text-sm font-extrabold border cursor-pointer ${
+                active
+                  ? 'bg-ink text-paper border-ink'
+                  : 'bg-paper hover:bg-surfaceSubtle text-ink border-hairline'
+              }">
+              ${n}
+            </button>
+          `;
+        }).join('');
+      }
+    }
+
+    function renderEvalMembersList(song) {
+      const listEl = document.getElementById('eval-members-list');
+      const countEl = document.getElementById('eval-list-count');
+      if (!listEl) return;
+
+      const evals = Array.isArray(song.evaluations) ? song.evaluations : [];
+      if (countEl) countEl.textContent = `${evals.length}件`;
+
+      if (evals.length === 0) {
+        listEl.innerHTML = `
+          <div class="rounded-xl border border-hairline bg-paper p-4 text-center text-xs text-inkMuted">
+            まだ印象評価は記録されていません。上のフォームから最初の評価を残しましょう！
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = evals.map((ev) => {
+        const tags = Array.isArray(ev.tags) ? ev.tags : [];
+        const memo = displayCleanText(ev.memo || '');
+        return `
+          <div class="rounded-xl border border-hairline bg-paper p-3 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold text-ink">${escapeHtml(displayCleanText(ev.evaluator))}</span>
+              <span class="font-mono text-[11px] font-bold text-inkMuted">
+                Valence ${escapeHtml(String(ev.valence || 3))}/5 · Arousal ${escapeHtml(String(ev.arousal || 3))}/5
+              </span>
+            </div>
+            ${tags.length > 0 ? `
+              <div class="flex flex-wrap gap-1">
+                ${tags.map(t => `<span class="px-2 py-0.5 rounded-full bg-surface border border-hairline text-[10px] font-bold text-ink">#${escapeHtml(t)}</span>`).join('')}
+              </div>
+            ` : ''}
+            ${memo ? `<p class="text-xs text-inkMuted leading-relaxed">${escapeHtml(memo)}</p>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function submitSongEvaluation() {
+      const songIdx = state.songs.findIndex(s => String(s.id) === String(state.evalSongId));
+      const memberSelect = document.getElementById('eval-member-select');
+      const memoInput = document.getElementById('eval-memo-input');
+      const submitBtn = document.getElementById('eval-submit-btn');
+      if (songIdx === -1 || !memberSelect) return;
+
+      const evaluator = memberSelect.value;
+      const memo = memoInput ? memoInput.value.trim() : '';
+      const tagsArr = Array.from(state.evalSelectedTags);
+
+      try {
+        localStorage.setItem(STORAGE_KEYS.LAST_EVALUATOR, evaluator);
+      } catch (e) {}
+
+      const song = state.songs[songIdx];
+      const nextEvals = Array.isArray(song.evaluations) ? song.evaluations.slice() : [];
+      const newEntry = {
+        evaluator,
+        tags: tagsArr,
+        valence: state.evalValence,
+        arousal: state.evalArousal,
+        memo,
+        updatedAt: getTodayString()
+      };
+
+      const existingIdx = nextEvals.findIndex(ev => displayCleanText(ev.evaluator) === evaluator);
+      if (existingIdx !== -1) {
+        nextEvals[existingIdx] = newEntry;
+      } else {
+        nextEvals.push(newEntry);
+      }
+
+      const updatedSong = {
+        ...song,
+        evaluations: nextEvals
+      };
+      state.songs[songIdx] = updatedSong;
+      saveSongsToLocal();
+
+      renderEvalMembersList(updatedSong);
+      document.getElementById('eval-delete-my-btn')?.classList.remove('hidden');
+      renderSongsGrid();
+      showToast(`${evaluator}の評価を保存しました`);
+
+      if (state.gasUrl) {
+        if (submitBtn) submitBtn.disabled = true;
+        try {
+          await postToGas(buildGasSongPayload('update', updatedSong));
+        } catch (e) {
+          console.error('Evaluation sync failed:', e);
+        } finally {
+          if (submitBtn) submitBtn.disabled = false;
+        }
+      }
+    }
+
+    async function deleteMyEvaluation() {
+      const songIdx = state.songs.findIndex(s => String(s.id) === String(state.evalSongId));
+      const memberSelect = document.getElementById('eval-member-select');
+      if (songIdx === -1 || !memberSelect) return;
+
+      const evaluator = memberSelect.value;
+      const song = state.songs[songIdx];
+      const nextEvals = (Array.isArray(song.evaluations) ? song.evaluations : [])
+        .filter(ev => displayCleanText(ev.evaluator) !== evaluator);
+
+      const updatedSong = {
+        ...song,
+        evaluations: nextEvals
+      };
+      state.songs[songIdx] = updatedSong;
+      saveSongsToLocal();
+
+      onEvalMemberChange();
+      renderEvalMembersList(updatedSong);
+      renderSongsGrid();
+      showToast(`${evaluator}の評価を削除しました`);
+
+      if (state.gasUrl) {
+        try {
+          await postToGas(buildGasSongPayload('update', updatedSong));
+        } catch (e) {
+          console.error('Evaluation delete sync failed:', e);
+        }
+      }
+    }
+
+    // ==========================================
     // 8. URL自動取得・プレイリスト出力
     // ==========================================
     function extractFirstHttpUrl(text) {
@@ -2509,6 +2751,79 @@
       return m && m[1] ? m[1] : '';
     }
 
+    function formatMusicalKey(pitchClass, mode) {
+      const idx = Number(pitchClass);
+      if (Number.isNaN(idx) || idx < 0 || idx > 11) return '';
+      const noteName = PITCH_CLASS_NAMES[idx] || '';
+      if (!noteName) return '';
+      if (mode === 1 || mode === '1') return `${noteName} Major`;
+      if (mode === 0 || mode === '0') return `${noteName} Minor`;
+      return noteName;
+    }
+
+    function applyAudioFeatureObject(item) {
+      if (!item) return false;
+      const bpmInput = document.getElementById('single-bpm-input');
+      const keyInput = document.getElementById('single-key-input');
+      const energyInput = document.getElementById('single-energy-input');
+      let updated = false;
+
+      if (item.tempo && bpmInput && !bpmInput.value) {
+        bpmInput.value = String(Math.round(Number(item.tempo)));
+        updated = true;
+      }
+      if (item.key !== undefined && item.key !== null && item.key !== -1 && keyInput && !keyInput.value) {
+        const formattedKey = formatMusicalKey(item.key, item.mode);
+        if (formattedKey) {
+          keyInput.value = formattedKey;
+          updated = true;
+        }
+      }
+      if (typeof item.energy === 'number' && energyInput && !energyInput.value) {
+        energyInput.value = String(Math.round(item.energy * 100));
+        updated = true;
+      }
+      return updated;
+    }
+
+    async function fetchAudioFeaturesBySpotifyOrReccoId(trackOrReccoId) {
+      if (!trackOrReccoId) return false;
+      try {
+        const featRes = await fetch(`https://api.reccobeats.com/v1/audio-features?ids=${encodeURIComponent(trackOrReccoId)}`);
+        if (!featRes.ok) return false;
+        const featJson = await featRes.json();
+        const item = Array.isArray(featJson?.content)
+          ? featJson.content[0]
+          : (Array.isArray(featJson) ? featJson[0] : null);
+        return applyAudioFeatureObject(item);
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function fetchAudioFeaturesByQuery(title, artist) {
+      const query = `${String(title || '').trim()} ${String(artist || '').trim()}`.trim();
+      if (!query) return false;
+      try {
+        const searchRes = await fetch(`https://api.reccobeats.com/v1/track/search?searchText=${encodeURIComponent(query)}&size=3`);
+        if (!searchRes.ok) return false;
+        const searchJson = await searchRes.json();
+        const tracks = Array.isArray(searchJson?.content)
+          ? searchJson.content
+          : (Array.isArray(searchJson) ? searchJson : []);
+        if (tracks.length === 0) return false;
+
+        // タイトル・アーティスト一致度が高い候補を優先
+        const normTitle = String(title || '').toLowerCase();
+        const matched = tracks.find(t => String(t.trackTitle || '').toLowerCase().includes(normTitle)) || tracks[0];
+        if (!matched || !matched.id) return false;
+
+        return await fetchAudioFeaturesBySpotifyOrReccoId(matched.id);
+      } catch (e) {
+        return false;
+      }
+    }
+
     async function autoFillFromUrlInput() {
       const urlInput = document.getElementById('single-url-input');
       const statusEl = document.getElementById('autofetch-status');
@@ -2521,7 +2836,8 @@
         return;
       }
       urlInput.value = extracted;
-      if (statusEl) statusEl.textContent = '曲情報を取得中...';
+      if (statusEl) statusEl.textContent = '曲情報・BPM・キーを取得中...';
+      if (audioStatusEl) audioStatusEl.textContent = '';
 
       const titleInput = document.getElementById('single-title-input');
       const artistInput = document.getElementById('single-artist-input');
@@ -2548,6 +2864,10 @@
               artistInput.value = String(data.author_name).replace(/\s*-\s*Topic$/i, '').trim();
             }
           }
+          const gotAudio = await fetchAudioFeaturesByQuery(titleInput?.value, artistInput?.value);
+          if (gotAudio && audioStatusEl) {
+            audioStatusEl.textContent = 'BPM・キーを自動取得しました';
+          }
           if (statusEl) statusEl.textContent = 'YouTube情報を取得しました';
           return;
         }
@@ -2555,30 +2875,43 @@
         // 2. Spotify
         const spTrackId = extractSpotifyTrackId(extracted);
         if (spTrackId || extracted.includes('open.spotify.com')) {
-          const res = await fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(extracted)}`);
-          if (res.ok) {
-            const data = await res.json();
+          const [oembedRes, trackMetaRes] = await Promise.all([
+            fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(extracted)}`).catch(() => null),
+            spTrackId
+              ? fetch(`https://api.reccobeats.com/v1/track?ids=${encodeURIComponent(spTrackId)}`).catch(() => null)
+              : Promise.resolve(null)
+          ]);
+
+          if (oembedRes && oembedRes.ok) {
+            const data = await oembedRes.json();
             if (data.thumbnail_url && artworkInput) artworkInput.value = data.thumbnail_url;
             if (data.title && titleInput && !titleInput.value.trim()) {
               titleInput.value = String(data.title).trim();
             }
           }
-          // 音響特徴量の自動取得（ReccoBeats API）
-          if (spTrackId) {
-            try {
-              const featRes = await fetch(`https://api.reccobeats.com/v1/audio-features?ids=${encodeURIComponent(spTrackId)}`);
-              if (featRes.ok) {
-                const featJson = await featRes.json();
-                const item = Array.isArray(featJson?.content) ? featJson.content[0] : (Array.isArray(featJson) ? featJson[0] : null);
-                if (item) {
-                  const bpmInput = document.getElementById('single-bpm-input');
-                  const energyInput = document.getElementById('single-energy-input');
-                  if (item.tempo && bpmInput && !bpmInput.value) bpmInput.value = Math.round(Number(item.tempo));
-                  if (typeof item.energy === 'number' && energyInput && !energyInput.value) energyInput.value = Math.round(item.energy * 100);
-                  if (audioStatusEl) audioStatusEl.textContent = '音響特徴量を自動取得';
-                }
+
+          if (trackMetaRes && trackMetaRes.ok) {
+            const metaJson = await trackMetaRes.json();
+            const trackObj = Array.isArray(metaJson?.content)
+              ? metaJson.content[0]
+              : (Array.isArray(metaJson) ? metaJson[0] : null);
+            if (trackObj) {
+              if (trackObj.trackTitle && titleInput && !titleInput.value.trim()) {
+                titleInput.value = String(trackObj.trackTitle).trim();
               }
-            } catch (e) {}
+              if (Array.isArray(trackObj.artists) && trackObj.artists.length > 0 && artistInput && !artistInput.value.trim()) {
+                artistInput.value = trackObj.artists.map(a => a.name).filter(Boolean).join(', ');
+              }
+            }
+          }
+
+          // BPM・キー・Energy の取得（Spotify ID → 曲名検索フォールバック）
+          let gotAudio = spTrackId ? await fetchAudioFeaturesBySpotifyOrReccoId(spTrackId) : false;
+          if (!gotAudio) {
+            gotAudio = await fetchAudioFeaturesByQuery(titleInput?.value, artistInput?.value);
+          }
+          if (gotAudio && audioStatusEl) {
+            audioStatusEl.textContent = 'BPM・キーを自動取得しました';
           }
           if (statusEl) statusEl.textContent = 'Spotify情報を取得しました';
           return;
@@ -2598,6 +2931,13 @@
                 if (track.artworkUrl100 && artworkInput) {
                   artworkInput.value = track.artworkUrl100.replace('100x100bb', '600x600bb');
                 }
+                let gotAudio = track.isrc ? await fetchAudioFeaturesBySpotifyOrReccoId(track.isrc) : false;
+                if (!gotAudio) {
+                  gotAudio = await fetchAudioFeaturesByQuery(titleInput?.value, artistInput?.value);
+                }
+                if (gotAudio && audioStatusEl) {
+                  audioStatusEl.textContent = 'BPM・キーを自動取得しました';
+                }
                 if (statusEl) statusEl.textContent = 'Apple Music情報を取得しました';
                 return;
               }
@@ -2612,6 +2952,10 @@
           if (data.title && titleInput && !titleInput.value.trim()) titleInput.value = String(data.title).trim();
           if (data.author_name && artistInput && !artistInput.value.trim()) artistInput.value = String(data.author_name).trim();
           if (data.thumbnail_url && artworkInput) artworkInput.value = data.thumbnail_url;
+          const gotAudio = await fetchAudioFeaturesByQuery(titleInput?.value, artistInput?.value);
+          if (gotAudio && audioStatusEl) {
+            audioStatusEl.textContent = 'BPM・キーを自動取得しました';
+          }
           if (statusEl) statusEl.textContent = '曲情報を取得しました';
           return;
         }
@@ -2771,12 +3115,13 @@
 
     async function postToSlackWebhook(song, weekLabel) {
       if (!state.slackWebhookUrl) return;
-      const tagsText = Array.isArray(song.tags) && song.tags.length > 0
-        ? `\n印象: ${song.tags.map(t => `#${t}`).join(' ')}`
-        : '';
+      const specParts = [];
+      if (song.bpm) specParts.push(`${song.bpm}BPM`);
+      if (song.musicalKey) specParts.push(song.musicalKey);
+      const specText = specParts.length > 0 ? ` [${specParts.join(' / ')}]` : '';
       const commentText = song.comment ? `\n💬 「${song.comment}」` : '';
       const urlText = song.url ? `\n🔗 ${song.url}` : '';
-      const text = `🎵 *${song.member}* が【${weekLabel}】の選曲を追加しました！\n*${song.title}* / ${song.artist}${tagsText}${commentText}${urlText}`;
+      const text = `🎵 *${song.member}* が【${weekLabel}】の選曲を追加しました！\n*${song.title}* / ${song.artist}${specText}${commentText}${urlText}`;
 
       try {
         await fetch(state.slackWebhookUrl, {
@@ -2822,8 +3167,8 @@
 
       const headers = [
         'ID', '投稿日', 'ゼミ回', '年度学期', '投稿者', '曲名', 'アーティスト',
-        'URL', 'コメント', '印象タグ', '感情価_Valence(1-5)', '覚醒度_Arousal(1-5)',
-        'BPM', 'キー', 'エネルギー値(0-100)'
+        'URL', 'コメント', 'BPM', 'キー', 'エネルギー値(0-100)',
+        '評価件数', '集約印象タグ', '平均Valence(1-5)', '平均Arousal(1-5)', 'メンバー別評価詳細'
       ];
 
       const escapeCsvCell = (val) => {
@@ -2831,23 +3176,41 @@
         return `"${s.replace(/"/g, '""')}"`;
       };
 
-      const rows = state.songs.map(s => [
-        s.id || '',
-        s.date || '',
-        formatWednesdayLabel(getSeminarWednesdayIso(s.date)),
-        s.academicTerm || getAcademicTerm(s.date),
-        displayCleanText(s.member),
-        displayCleanText(s.title),
-        displayCleanText(s.artist),
-        s.url || '',
-        displayCleanText(s.comment),
-        Array.isArray(s.tags) ? s.tags.join('; ') : '',
-        s.valence || '',
-        s.arousal || '',
-        s.bpm || '',
-        displayCleanText(s.musicalKey || ''),
-        (s.energy !== undefined && s.energy !== '') ? s.energy : ''
-      ].map(escapeCsvCell).join(','));
+      const rows = state.songs.map((s) => {
+        const evals = Array.isArray(s.evaluations) ? s.evaluations : [];
+        const allTags = Array.from(new Set(evals.flatMap(ev => Array.isArray(ev.tags) ? ev.tags : [])));
+        const avgVal = evals.length > 0
+          ? (evals.reduce((acc, ev) => acc + (Number(ev.valence) || 3), 0) / evals.length).toFixed(2)
+          : '';
+        const avgAro = evals.length > 0
+          ? (evals.reduce((acc, ev) => acc + (Number(ev.arousal) || 3), 0) / evals.length).toFixed(2)
+          : '';
+        const evalDetails = evals.map((ev) => {
+          const t = Array.isArray(ev.tags) && ev.tags.length > 0 ? `#${ev.tags.join('/#')}` : 'タグなし';
+          const m = ev.memo ? ` (${displayCleanText(ev.memo)})` : '';
+          return `${displayCleanText(ev.evaluator)}:[${t}, V=${ev.valence || 3}, A=${ev.arousal || 3}]${m}`;
+        }).join(' | ');
+
+        return [
+          s.id || '',
+          s.date || '',
+          formatWednesdayLabel(getSeminarWednesdayIso(s.date)),
+          s.academicTerm || getAcademicTerm(s.date),
+          displayCleanText(s.member),
+          displayCleanText(s.title),
+          displayCleanText(s.artist),
+          s.url || '',
+          displayCleanText(s.comment),
+          s.bpm || '',
+          displayCleanText(s.musicalKey || ''),
+          (s.energy !== undefined && s.energy !== '') ? s.energy : '',
+          evals.length,
+          allTags.join('; '),
+          avgVal,
+          avgAro,
+          evalDetails
+        ].map(escapeCsvCell).join(',');
+      });
 
       const csvContent = '\uFEFF' + [headers.map(escapeCsvCell).join(','), ...rows].join('\r\n');
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -2861,6 +3224,92 @@
       URL.revokeObjectURL(url);
 
       showToast(`研究用CSV（${state.songs.length}件）をダウンロードしました`);
+    }
+
+    function copyExtendedGasCode() {
+      const code = `function doGet(e) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheets()[0];
+  const rows = sheet.getDataRange().getValues();
+  const songs = [];
+  for (let i = 1; i < rows.length; i++) {
+    const r = rows[i];
+    if (!r[2] && !r[3]) continue;
+    songs.push({
+      id: String(r[0] || ('row-' + (i + 1))),
+      rowIndex: i + 1,
+      date: r[1] ? Utilities.formatDate(new Date(r[1]), 'Asia/Tokyo', 'yyyy-MM-dd') : '',
+      member: String(r[2] || ''),
+      title: String(r[3] || ''),
+      artist: String(r[4] || ''),
+      url: String(r[5] || ''),
+      comment: String(r[6] || ''),
+      artwork: String(r[7] || ''),
+      academicTerm: String(r[8] || ''),
+      tags: String(r[9] || ''),
+      valence: r[10] || 3,
+      arousal: r[11] || 3,
+      bpm: r[12] || '',
+      musicalKey: String(r[13] || ''),
+      energy: r[14] !== undefined ? r[14] : '',
+      evaluations: String(r[15] || '[]')
+    });
+  }
+  const props = PropertiesService.getScriptProperties();
+  const membersJson = props.getProperty('ZEMI_MEMBERS');
+  const members = membersJson ? JSON.parse(membersJson) : null;
+  return ContentService.createTextOutput(JSON.stringify({ songs: songs.reverse(), members: members }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheets()[0];
+  const payload = JSON.parse(e.postData.contents);
+  const action = payload.action;
+
+  if (action === 'saveMembers' && Array.isArray(payload.members)) {
+    PropertiesService.getScriptProperties().setProperty('ZEMI_MEMBERS', JSON.stringify(payload.members));
+    return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
+  }
+
+  if (action === 'create') {
+    sheet.appendRow([
+      payload.id || '', payload.date || '', payload.member || '', payload.title || '',
+      payload.artist || '', payload.url || '', payload.comment || '', payload.artwork || '',
+      payload.academicTerm || '', payload.tags || '', payload.valence || 3, payload.arousal || 3,
+      payload.bpm || '', payload.musicalKey || '', payload.energy !== undefined ? payload.energy : '',
+      payload.evaluations || '[]'
+    ]);
+  } else if (action === 'update' || action === 'delete') {
+    const rows = sheet.getDataRange().getValues();
+    for (let i = 1; i < rows.length; i++) {
+      if (String(rows[i][0]) === String(payload.id)) {
+        if (action === 'delete') {
+          sheet.deleteRow(i + 1);
+        } else {
+          sheet.getRange(i + 1, 2, 1, 15).setValues([[
+            payload.date || rows[i][1], payload.member || '', payload.title || '',
+            payload.artist || '', payload.url || '', payload.comment || '', payload.artwork || '',
+            payload.academicTerm || '', payload.tags || '', payload.valence || 3, payload.arousal || 3,
+            payload.bpm || '', payload.musicalKey || '', payload.energy !== undefined ? payload.energy : '',
+            payload.evaluations || '[]'
+          ]]);
+        }
+        break;
+      }
+    }
+  }
+  return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
+}`;
+
+      const temp = document.createElement('textarea');
+      temp.value = code;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      document.body.removeChild(temp);
+      showToast('メンバー別評価対応版の GASコード（コード.gs）をコピーしました');
     }
 
     function copyExtendedGasCode() {
@@ -3045,6 +3494,7 @@ function doPost(e) {
           } else if (!document.getElementById('add-modal').classList.contains('hidden')) {
             requestCloseAddModal();
           } else {
+            closeModal('eval-modal');
             closeModal('playlist-modal');
             closeModal('settings-modal');
           }
