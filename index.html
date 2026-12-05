@@ -36,7 +36,6 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+JP:wght@400;500;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-  <script src="https://www.youtube.com/iframe_api"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -261,18 +260,6 @@
       animation: toastRetract 0.24s cubic-bezier(0.4, 0, 1, 1) forwards;
     }
 
-    /* 連続再生中のイコライザーバーアニメーション */
-    @keyframes eqBounce {
-      0%, 100% { transform: scaleY(0.3); }
-      50% { transform: scaleY(1); }
-    }
-    .eq-bar {
-      transform-origin: bottom;
-      animation: eqBounce 0.75s ease-in-out infinite;
-    }
-    .eq-bar-2 { animation-delay: 0.2s; }
-    .eq-bar-3 { animation-delay: 0.4s; }
-
     /* スマホ入力時の自動ズームによる画面サイズ変動を防止 */
     @media (max-width: 639px) {
       input, textarea, select {
@@ -287,59 +274,15 @@
   <header class="sticky top-0 z-30 bg-paper/92 backdrop-blur-md border-b border-hairline">
     <div class="max-w-5xl mx-auto px-4 sm:px-6 py-2.5 sm:py-0 sm:h-16 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3">
 
-      <!-- 上段（スマホ）/ 左側（PC）：レコードエンブレム＆タイトル＆PC用連続再生バー -->
-      <div class="flex items-center justify-between sm:justify-start gap-2.5 min-w-0 flex-1">
-        <div class="flex items-center gap-2.5 min-w-0 shrink-0">
+      <!-- 上段（スマホ）/ 左側（PC）：レコードエンブレム＆タイトル -->
+      <div class="flex items-center justify-between sm:justify-start gap-2.5 min-w-0">
+        <div class="flex items-center gap-2.5 min-w-0">
           <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-ink flex items-center justify-center shrink-0 shadow-xs">
             <div class="w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full bg-vermilion border-2 border-paper"></div>
           </div>
           <div class="flex items-baseline gap-2 min-w-0">
             <h1 class="text-base sm:text-xl font-extrabold tracking-tight text-ink whitespace-nowrap">Zemi Tune</h1>
           </div>
-        </div>
-
-        <!-- PC版（lg以上）：Zemi Tune タイトル横のコンパクト連続再生プレイヤー -->
-        <div id="pc-continuous-player" class="hidden lg:flex items-center gap-2 bg-surface border border-hairline rounded-xl px-2.5 py-1.5 shadow-2xs min-w-0 max-w-md flex-1 ml-2">
-          <button type="button" onclick="prevContinuousTrack()" title="前の曲"
-            class="p-1 rounded-lg hover:bg-surfaceSubtle text-inkMuted hover:text-ink cursor-pointer shrink-0">
-            <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/>
-            </svg>
-          </button>
-
-          <button type="button" onclick="toggleContinuousPlay()" title="連続再生 / 一時停止"
-            class="w-7 h-7 rounded-full bg-ink hover:bg-vermilion text-paper flex items-center justify-center cursor-pointer shrink-0">
-            <svg id="pc-player-play-icon" class="w-3.5 h-3.5 ml-0.5" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M8 5v14l11-7z"/>
-            </svg>
-            <svg id="pc-player-pause-icon" class="hidden w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
-            </svg>
-          </button>
-
-          <button type="button" onclick="nextContinuousTrack()" title="次の曲"
-            class="p-1 rounded-lg hover:bg-surfaceSubtle text-inkMuted hover:text-ink cursor-pointer shrink-0">
-            <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/>
-            </svg>
-          </button>
-
-          <div class="min-w-0 flex-1 px-1">
-            <p id="pc-player-title" class="text-xs font-extrabold text-ink truncate">連続再生待機中</p>
-            <p id="pc-player-sub" class="text-[10px] font-medium text-inkMuted truncate">再生ボタンでブラウザ連続再生</p>
-          </div>
-
-          <button type="button" onclick="cyclePlayOrder()" title="再生順を切り替え（新しい順 / 古い順 / シャッフル）"
-            class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-paper hover:bg-surfaceSubtle border border-hairline text-[10px] font-extrabold text-ink whitespace-nowrap cursor-pointer shrink-0">
-            <span id="pc-player-order-label">新しい順</span>
-          </button>
-
-          <button type="button" onclick="toggleMiniVideoPreview()" title="動画小窓を表示/非表示"
-            class="p-1 rounded-lg hover:bg-surfaceSubtle text-inkMuted hover:text-ink cursor-pointer shrink-0">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
-            </svg>
-          </button>
         </div>
 
         <!-- スマホ時のみ上段右側に設定ボタンを配置 -->
@@ -394,7 +337,7 @@
   </header>
 
   <!-- ==================== 2. メインコンテンツ ==================== -->
-  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 pt-5 pb-24 lg:pb-14 space-y-6">
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 pt-5 pb-14 space-y-6">
 
     <!-- スプレッドシート未接続時の案内バナー（接続済み時は自動非表示） -->
     <div id="local-mode-banner" class="hidden bg-vermilion/10 border border-vermilion/30 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2.5">
@@ -519,70 +462,6 @@
       </div>
     </section>
   </main>
-
-  <!-- ==================== 2-2. スマホ版：最下部YouTube Music式 細帯連続再生プレイヤー ==================== -->
-  <div id="mobile-continuous-player" class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-ink text-paper border-t border-white/10 shadow-2xl">
-    <!-- 再生プログレス細線 -->
-    <div class="w-full h-0.5 bg-white/15 overflow-hidden">
-      <div id="mobile-player-progress" class="h-full bg-vermilion transition-all duration-300" style="width: 0%;"></div>
-    </div>
-
-    <div class="max-w-5xl mx-auto px-3 h-14 flex items-center justify-between gap-2">
-      <!-- 左：ジャケ写＆曲情報 -->
-      <div onclick="toggleMiniVideoPreview()" class="flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer">
-        <div id="mobile-player-art-wrap" class="w-9 h-9 rounded-lg bg-white/10 overflow-hidden flex items-center justify-center shrink-0">
-          <div class="w-3 h-3 rounded-full bg-vermilion border border-paper"></div>
-        </div>
-        <div class="min-w-0 flex-1">
-          <p id="mobile-player-title" class="text-xs font-extrabold text-paper truncate">連続再生する</p>
-          <p id="mobile-player-sub" class="text-[10px] text-paper/70 truncate">タップで再生順・シャッフル切替</p>
-        </div>
-      </div>
-
-      <!-- 右：再生順トグル＆再生コントロール -->
-      <div class="flex items-center gap-1 shrink-0">
-        <button type="button" onclick="cyclePlayOrder()"
-          class="px-2 py-1 rounded-md bg-white/10 hover:bg-white/20 text-[10px] font-extrabold text-paper whitespace-nowrap cursor-pointer">
-          <span id="mobile-player-order-label">新しい順</span>
-        </button>
-
-        <button type="button" onclick="prevContinuousTrack()" title="前の曲"
-          class="p-1.5 rounded-full hover:bg-white/10 text-paper/85 cursor-pointer">
-          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-            <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/>
-          </svg>
-        </button>
-
-        <button type="button" onclick="toggleContinuousPlay()" title="再生 / 一時停止"
-          class="w-9 h-9 rounded-full bg-vermilion text-white flex items-center justify-center shadow-sm cursor-pointer">
-          <svg id="mobile-player-play-icon" class="w-4 h-4 ml-0.5" fill="currentColor" viewBox="0 0 24 24">
-            <path d="M8 5v14l11-7z"/>
-          </svg>
-          <svg id="mobile-player-pause-icon" class="hidden w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-            <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
-          </svg>
-        </button>
-
-        <button type="button" onclick="nextContinuousTrack()" title="次の曲"
-          class="p-1.5 rounded-full hover:bg-white/10 text-paper/85 cursor-pointer">
-          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-            <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/>
-          </svg>
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- YouTube連続再生用 ミニ小窓フレーム（音声再生中は裏で稼働・タップで表示切替可） -->
-  <div id="yt-mini-frame-wrap" class="fixed bottom-16 lg:bottom-4 right-3 sm:right-6 z-40 w-64 sm:w-72 rounded-2xl overflow-hidden bg-ink border border-hairline shadow-2xl transition-all duration-200 opacity-0 pointer-events-none scale-95">
-    <div class="px-3 py-1.5 bg-ink text-paper flex items-center justify-between text-[11px] font-bold">
-      <span id="yt-mini-frame-label" class="truncate">連続再生プレイヤー</span>
-      <button type="button" onclick="toggleMiniVideoPreview(false)" class="text-paper/70 hover:text-paper px-1 cursor-pointer">✕</button>
-    </div>
-    <div class="aspect-video w-full bg-black">
-      <div id="yt-player-host"></div>
-    </div>
-  </div>
 
   <!-- ==================== 3. モーダル：曲を追加・編集（背景タップでは閉じない・サイズ固定） ==================== -->
   <div id="add-modal" class="hidden modal-backdrop fixed inset-0 z-50 bg-ink/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
@@ -1007,12 +886,6 @@
       '切ない', '実験的', '懐かしい', 'グルーヴ'
     ];
 
-    const PLAY_ORDER_MODES = [
-      { key: 'newest', label: '新しい順' },
-      { key: 'oldest', label: '古い順' },
-      { key: 'shuffle', label: 'シャッフル' }
-    ];
-
     const DEFAULT_MEMBERS = [
       'メンバー1', 'メンバー2', 'メンバー3', 'メンバー4',
       'メンバー5', 'メンバー6', 'メンバー7', 'メンバー8', '先生'
@@ -1039,93 +912,13 @@
       searchQuery: '',
       rouletteSong: null,
       rouletteSpinning: false,
-      selectedTags: new Set(),
-      // 連続再生状態
-      playOrder: 'newest',
-      isPlaying: false,
-      currentPlaySongId: null,
-      playQueue: [],
-      playQueueIndex: 0,
-      showMiniVideo: false
+      selectedTags: new Set()
     };
 
     // GASへの書き込み反映タイムラグ中にローカル追加曲が消えないよう一時保持するマップ
     const pendingCreatedSongs = new Map();
 
     let addModalInitialSnapshot = '';
-    let ytPlayer = null;
-    let ytApiReady = false;
-    let ytProgressTimer = null;
-
-    // YouTube IFrame Player API コールバック
-    window.onYouTubeIframeAPIReady = function () {
-      ytApiReady = true;
-      initYtPlayerInstance();
-    };
-
-    function initYtPlayerInstance() {
-      if (!ytApiReady || ytPlayer || !window.YT || !window.YT.Player) return;
-      const host = document.getElementById('yt-player-host');
-      if (!host) return;
-      ytPlayer = new YT.Player('yt-player-host', {
-        height: '100%',
-        width: '100%',
-        playerVars: {
-          autoplay: 0,
-          playsinline: 1,
-          rel: 0,
-          modestbranding: 1
-        },
-        events: {
-          onStateChange: handleYtPlayerStateChange,
-          onError: handleYtPlayerError
-        }
-      });
-    }
-
-    function handleYtPlayerStateChange(event) {
-      if (!window.YT) return;
-      if (event.data === YT.PlayerState.PLAYING) {
-        state.isPlaying = true;
-        updateContinuousPlayerUI();
-        startYtProgressPolling();
-      } else if (event.data === YT.PlayerState.PAUSED) {
-        state.isPlaying = false;
-        updateContinuousPlayerUI();
-        stopYtProgressPolling();
-      } else if (event.data === YT.PlayerState.ENDED) {
-        stopYtProgressPolling();
-        nextContinuousTrack(true);
-      }
-    }
-
-    function handleYtPlayerError() {
-      if (state.isPlaying) {
-        showToast('再生できない動画のため次の曲へスキップします');
-        setTimeout(() => nextContinuousTrack(true), 900);
-      }
-    }
-
-    function startYtProgressPolling() {
-      stopYtProgressPolling();
-      ytProgressTimer = setInterval(() => {
-        if (!ytPlayer || typeof ytPlayer.getCurrentTime !== 'function' || typeof ytPlayer.getDuration !== 'function') return;
-        const dur = ytPlayer.getDuration();
-        const cur = ytPlayer.getCurrentTime();
-        if (dur > 0) {
-          const pct = Math.min(100, Math.max(0, (cur / dur) * 100));
-          const bar = document.getElementById('mobile-player-progress');
-          if (bar) bar.style.width = `${pct}%`;
-        }
-      }, 600);
-    }
-
-    function stopYtProgressPolling() {
-      if (ytProgressTimer) {
-        clearInterval(ytProgressTimer);
-        ytProgressTimer = null;
-      }
-    }
 
     // ==========================================
     // 1. 初期化処理
@@ -1233,12 +1026,7 @@
 
       updateSelectedAppDot();
       updateGasConnectionUI();
-      updateContinuousPlayerUI();
       initRippleEffects();
-      if (window.YT && window.YT.Player) {
-        ytApiReady = true;
-        initYtPlayerInstance();
-      }
 
       // 初回描画（ローカルキャッシュがあれば即座に表示）
       if (state.songs.length > 0) {
@@ -1840,7 +1628,6 @@
       const cleanComment = displayCleanText(song.comment);
       const shortDate = formatShortDate(song.date);
       const isListened = state.listenedIds.has(String(song.id));
-      const isCurrentlyPlaying = state.currentPlaySongId && String(state.currentPlaySongId) === String(song.id);
       const safeId = escapeHtml(String(song.id)).replace(/'/g, "\\'");
       const songTags = Array.isArray(song.tags) ? song.tags.filter(Boolean) : [];
       const hasBpm = song.bpm && Number(song.bpm) > 0;
@@ -1860,17 +1647,6 @@
              </div>
            </div>`;
 
-      const playingBadgeHtml = isCurrentlyPlaying
-        ? `<div class="absolute bottom-2 left-2 px-2 py-1 rounded-full bg-ink/90 text-paper text-[10px] font-extrabold flex items-center gap-1.5 shadow-sm">
-             <span class="inline-flex items-end gap-0.5 h-2.5">
-               <span class="w-0.5 h-full bg-vermilion eq-bar"></span>
-               <span class="w-0.5 h-full bg-vermilion eq-bar eq-bar-2"></span>
-               <span class="w-0.5 h-full bg-vermilion eq-bar eq-bar-3"></span>
-             </span>
-             <span>再生中</span>
-           </div>`
-        : '';
-
       const researchBadgesHtml = (songTags.length > 0 || hasBpm)
         ? `<div class="flex flex-wrap items-center gap-1 pt-0.5">
              ${songTags.slice(0, 2).map(t => `<span class="text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded bg-surfaceSubtle text-inkMuted border border-hairline/70">#${escapeHtml(t)}</span>`).join('')}
@@ -1880,21 +1656,12 @@
 
       return `
         <article style="--stagger: ${Math.min(staggerIdx, 12)};"
-          class="card-enter min-w-0 w-full group bg-surface border ${isCurrentlyPlaying ? 'border-vermilion ring-2 ring-vermilion/25' : 'border-hairline'} rounded-2xl overflow-hidden flex flex-col shadow-sm hover:shadow-md transition-shadow">
+          class="card-enter min-w-0 w-full group bg-surface border border-hairline rounded-2xl overflow-hidden flex flex-col shadow-sm hover:shadow-md transition-shadow">
           <!-- 正方形ジャケット（日付オーバーレイなし） -->
           <div class="relative aspect-square w-full bg-surfaceSubtle overflow-hidden shrink-0">
             <a href="${escapeHtml(playUrl)}" target="_blank" rel="noopener noreferrer" class="block w-full h-full">
               ${artworkHtml}
             </a>
-            ${playingBadgeHtml}
-
-            <!-- 左上：この曲からブラウザ連続再生ボタン -->
-            <button type="button" onclick="playSpecificSongContinuous('${safeId}', event)" title="この曲からブラウザ連続再生"
-              class="absolute top-2 left-2 w-7 h-7 rounded-full bg-ink/80 hover:bg-vermilion text-paper backdrop-blur-sm flex items-center justify-center cursor-pointer shadow-sm">
-              <svg class="w-3.5 h-3.5 ml-0.5" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M8 5v14l11-7z"/>
-              </svg>
-            </button>
 
             <!-- 右上：聴いたよチェック＆編集ボタン -->
             <div class="absolute top-2 right-2 flex items-center gap-1.5">
@@ -2058,234 +1825,6 @@
       renderFilterPills();
       renderRouletteCard();
       renderSongsGrid();
-    }
-
-    // ==========================================
-    // 5-2. 連続再生エンジン（投稿順：新しい順 / 古い順 / シャッフル）
-    // ==========================================
-    function buildContinuousQueue(keepCurrentSong = false) {
-      const baseList = getFilteredSongs().slice();
-      if (baseList.length === 0) {
-        state.playQueue = [];
-        state.playQueueIndex = 0;
-        return;
-      }
-
-      const sortByDateAsc = (a, b) => {
-        const da = String(a.date || '');
-        const db = String(b.date || '');
-        if (da !== db) return da.localeCompare(db);
-        return String(a.id || '').localeCompare(String(b.id || ''));
-      };
-
-      let ordered = [];
-      if (state.playOrder === 'oldest') {
-        ordered = baseList.sort(sortByDateAsc);
-      } else if (state.playOrder === 'newest') {
-        ordered = baseList.sort((a, b) => sortByDateAsc(b, a));
-      } else {
-        // シャッフル（Fisher-Yates）
-        ordered = baseList.slice();
-        for (let i = ordered.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [ordered[i], ordered[j]] = [ordered[j], ordered[i]];
-        }
-      }
-
-      if (keepCurrentSong && state.currentPlaySongId) {
-        const curIdx = ordered.findIndex(s => String(s.id) === String(state.currentPlaySongId));
-        if (curIdx > 0) {
-          const [curItem] = ordered.splice(curIdx, 1);
-          ordered.unshift(curItem);
-        }
-      }
-
-      state.playQueue = ordered;
-      state.playQueueIndex = 0;
-    }
-
-    function cyclePlayOrder() {
-      const idx = PLAY_ORDER_MODES.findIndex(m => m.key === state.playOrder);
-      const nextMode = PLAY_ORDER_MODES[(idx + 1) % PLAY_ORDER_MODES.length];
-      state.playOrder = nextMode.key;
-
-      buildContinuousQueue(true);
-      updateContinuousPlayerUI();
-      showToast(`再生順を「${nextMode.label}」に切り替えました`);
-    }
-
-    function toggleContinuousPlay() {
-      if (state.playQueue.length === 0) {
-        buildContinuousQueue(false);
-      }
-      if (state.playQueue.length === 0) {
-        showToast('再生できる曲がありません');
-        return;
-      }
-
-      if (!state.currentPlaySongId) {
-        startTrackAtIndex(0);
-        return;
-      }
-
-      if (state.isPlaying) {
-        if (ytPlayer && typeof ytPlayer.pauseVideo === 'function') {
-          ytPlayer.pauseVideo();
-        }
-        state.isPlaying = false;
-        updateContinuousPlayerUI();
-      } else {
-        if (ytPlayer && typeof ytPlayer.playVideo === 'function') {
-          ytPlayer.playVideo();
-        } else {
-          startTrackAtIndex(state.playQueueIndex);
-        }
-        state.isPlaying = true;
-        updateContinuousPlayerUI();
-      }
-    }
-
-    function playSpecificSongContinuous(songId, event) {
-      if (event) {
-        event.preventDefault();
-        event.stopPropagation();
-      }
-      buildContinuousQueue(false);
-      const targetIdx = state.playQueue.findIndex(s => String(s.id) === String(songId));
-      if (targetIdx === -1) {
-        const fallbackSong = state.songs.find(s => String(s.id) === String(songId));
-        if (!fallbackSong) return;
-        state.playQueue.unshift(fallbackSong);
-        startTrackAtIndex(0);
-      } else {
-        startTrackAtIndex(targetIdx);
-      }
-    }
-
-    function nextContinuousTrack(autoAdvance = false) {
-      if (state.playQueue.length === 0) {
-        buildContinuousQueue(false);
-      }
-      if (state.playQueue.length === 0) return;
-
-      const nextIdx = (state.playQueueIndex + 1) % state.playQueue.length;
-      if (autoAdvance && nextIdx === 0 && state.playQueue.length === 1) {
-        state.isPlaying = false;
-        updateContinuousPlayerUI();
-        return;
-      }
-      startTrackAtIndex(nextIdx);
-    }
-
-    function prevContinuousTrack() {
-      if (state.playQueue.length === 0) {
-        buildContinuousQueue(false);
-      }
-      if (state.playQueue.length === 0) return;
-
-      const prevIdx = (state.playQueueIndex - 1 + state.playQueue.length) % state.playQueue.length;
-      startTrackAtIndex(prevIdx);
-    }
-
-    function startTrackAtIndex(index) {
-      if (!state.playQueue[index]) return;
-      state.playQueueIndex = index;
-      const song = state.playQueue[index];
-      state.currentPlaySongId = String(song.id);
-      state.isPlaying = true;
-
-      if (!ytPlayer) {
-        initYtPlayerInstance();
-      }
-
-      const vid = extractYoutubeVideoId(song.url);
-      if (ytPlayer && typeof ytPlayer.loadVideoById === 'function') {
-        if (vid) {
-          ytPlayer.loadVideoById(vid);
-        } else {
-          // SpotifyやApple MusicのURLで投稿された曲も曲名＋アーティスト名で自動連続再生
-          const query = `${displayCleanText(song.title)} ${displayCleanText(song.artist)}`.trim();
-          ytPlayer.loadPlaylist({
-            listType: 'search',
-            list: query
-          });
-        }
-      } else {
-        setTimeout(() => {
-          if (ytPlayer && typeof ytPlayer.loadVideoById === 'function') {
-            startTrackAtIndex(index);
-          }
-        }, 600);
-      }
-
-      updateContinuousPlayerUI();
-      renderSongsGrid();
-    }
-
-    function toggleMiniVideoPreview(forceState) {
-      state.showMiniVideo = (typeof forceState === 'boolean') ? forceState : !state.showMiniVideo;
-      const wrap = document.getElementById('yt-mini-frame-wrap');
-      if (!wrap) return;
-      if (state.showMiniVideo) {
-        wrap.classList.remove('opacity-0', 'pointer-events-none', 'scale-95');
-        wrap.classList.add('opacity-100', 'scale-100');
-      } else {
-        wrap.classList.add('opacity-0', 'pointer-events-none', 'scale-95');
-        wrap.classList.remove('opacity-100', 'scale-100');
-      }
-    }
-
-    function updateContinuousPlayerUI() {
-      const modeObj = PLAY_ORDER_MODES.find(m => m.key === state.playOrder) || PLAY_ORDER_MODES[0];
-      const currentSong = state.playQueue[state.playQueueIndex]
-        || state.songs.find(s => String(s.id) === String(state.currentPlaySongId));
-
-      const pcOrder = document.getElementById('pc-player-order-label');
-      const mobOrder = document.getElementById('mobile-player-order-label');
-      if (pcOrder) pcOrder.textContent = modeObj.label;
-      if (mobOrder) mobOrder.textContent = modeObj.label;
-
-      const pcPlay = document.getElementById('pc-player-play-icon');
-      const pcPause = document.getElementById('pc-player-pause-icon');
-      const mobPlay = document.getElementById('mobile-player-play-icon');
-      const mobPause = document.getElementById('mobile-player-pause-icon');
-
-      if (pcPlay) pcPlay.classList.toggle('hidden', state.isPlaying);
-      if (pcPause) pcPause.classList.toggle('hidden', !state.isPlaying);
-      if (mobPlay) mobPlay.classList.toggle('hidden', state.isPlaying);
-      if (mobPause) mobPause.classList.toggle('hidden', !state.isPlaying);
-
-      const pcTitle = document.getElementById('pc-player-title');
-      const pcSub = document.getElementById('pc-player-sub');
-      const mobTitle = document.getElementById('mobile-player-title');
-      const mobSub = document.getElementById('mobile-player-sub');
-      const mobArtWrap = document.getElementById('mobile-player-art-wrap');
-      const miniLabel = document.getElementById('yt-mini-frame-label');
-
-      if (currentSong) {
-        const cleanTitle = displayCleanText(currentSong.title);
-        const cleanArtist = displayCleanText(currentSong.artist);
-        const cleanMember = displayCleanText(currentSong.member);
-        const queueInfo = state.playQueue.length > 0 ? ` (${state.playQueueIndex + 1}/${state.playQueue.length})` : '';
-
-        if (pcTitle) pcTitle.textContent = cleanTitle;
-        if (pcSub) pcSub.textContent = `${cleanArtist} · ${cleanMember}${queueInfo}`;
-        if (mobTitle) mobTitle.textContent = cleanTitle;
-        if (mobSub) mobSub.textContent = `${cleanArtist} · ${cleanMember}${queueInfo}`;
-        if (miniLabel) miniLabel.textContent = `${cleanTitle} / ${cleanArtist}`;
-
-        const artUrl = getSongArtworkUrl(currentSong);
-        if (mobArtWrap) {
-          mobArtWrap.innerHTML = artUrl
-            ? `<img src="${escapeHtml(artUrl)}" alt="" class="w-full h-full object-cover">`
-            : `<div class="w-3 h-3 rounded-full bg-vermilion border border-paper"></div>`;
-        }
-      } else {
-        if (pcTitle) pcTitle.textContent = '連続再生待機中';
-        if (pcSub) pcSub.textContent = '再生ボタンでブラウザ連続再生';
-        if (mobTitle) mobTitle.textContent = '連続再生する';
-        if (mobSub) mobSub.textContent = '再生順・シャッフル切替で連続視聴';
-      }
     }
 
     // ==========================================
@@ -2888,6 +2427,62 @@
       } finally {
         if (btn) btn.disabled = false;
       }
+    }
+
+    // ==========================================
+    // 9. プレイリスト出力（TuneMyMusic一括作成）
+    // ==========================================
+    function openPlaylistModal() {
+      const targetSongs = getFilteredSongs();
+      const subtitleEl = document.getElementById('playlist-modal-subtitle');
+      const countEl = document.getElementById('playlist-total-count');
+      const textarea = document.getElementById('playlist-export-text');
+
+      if (subtitleEl) {
+        const parts = [];
+        if (state.weekFilter !== 'all') parts.push(formatWednesdayLabel(state.weekFilter));
+        if (state.filterMode !== 'all') parts.push(`${state.filterMode}の選曲`);
+        subtitleEl.textContent = parts.length > 0
+          ? `${parts.join(' · ')}（${targetSongs.length}曲）をまとめて作成できます`
+          : '表示中の曲リストを自分のアプリにまとめて作成できます';
+      }
+
+      if (countEl) {
+        countEl.textContent = `全${targetSongs.length}曲`;
+      }
+
+      if (textarea) {
+        textarea.value = targetSongs
+          .map(s => `${displayCleanText(s.title)} - ${displayCleanText(s.artist)}`)
+          .join('\n');
+      }
+
+      document.getElementById('playlist-modal').classList.remove('hidden');
+    }
+
+    function copyPlaylistText() {
+      const textarea = document.getElementById('playlist-export-text');
+      if (!textarea || !textarea.value.trim()) {
+        showToast('コピーする曲がありません');
+        return false;
+      }
+      textarea.select();
+      textarea.setSelectionRange(0, textarea.value.length);
+      try {
+        document.execCommand('copy');
+        showToast('曲リストをクリップボードにコピーしました');
+        return true;
+      } catch (e) {
+        showToast('コピーに失敗しました');
+        return false;
+      }
+    }
+
+    function copyAndOpenTuneMyMusic() {
+      const copied = copyPlaylistText();
+      if (!copied) return;
+      showToast('コピー完了！サイト内で「テキスト入力」を選んで貼り付けてください');
+      window.open('https://www.tunemymusic.com/ja/transfer', '_blank', 'noopener,noreferrer');
     }
 
     // ==========================================
