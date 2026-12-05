@@ -266,6 +266,17 @@
         font-size: 16px !important;
       }
     }
+
+    /* アクセシビリティ：高コントラスト強調モード */
+    html.a11y-high-contrast body {
+      color: #000000;
+    }
+    html.a11y-high-contrast .text-inkMuted {
+      color: #3D3C38 !important;
+    }
+    html.a11y-high-contrast .border-hairline {
+      border-color: #B9B4A8 !important;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-vermilion/15 selection:text-ink">
@@ -357,31 +368,31 @@
           <h2 class="text-sm sm:text-base font-extrabold tracking-tight text-ink truncate">今日の一曲</h2>
         </div>
 
-        <button id="roulette-spin-btn" onclick="spinDailyRoulette()"
+        <button id="spin-roulette-btn" type="button" onclick="spinDailyRoulette()"
           class="ripple-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-ink hover:bg-ink/88 text-paper text-xs sm:text-sm font-extrabold shadow-2xs cursor-pointer shrink-0">
-          <svg id="roulette-btn-icon" class="w-4 h-4 text-vermilion" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 12c0-1.232-.046-2.453-.138-3.662a4.006 4.006 0 00-3.7-3.7 48.678 48.678 0 00-7.324 0 4.006 4.006 0 00-3.7 3.7c-.017.22-.032.441-.046.662M19.5 12l3-3m-3 3l-3-3m-12 3c0 1.232.046 2.453.138 3.662a4.006 4.006 0 003.7 3.7 48.656 48.656 0 007.324 0 4.006 4.006 0 003.7-3.7c.017-.22.032-.441.046-.662M4.5 12l3 3m-3-3l-3 3" />
-          </svg>
+          <span id="roulette-btn-icon" class="w-4 h-4 rounded-full border-2 border-paper/50 flex items-center justify-center shrink-0">
+            <span class="w-1.5 h-1.5 rounded-full bg-vermilion"></span>
+          </span>
           <span id="roulette-btn-text">ルーレットを回す</span>
         </button>
       </div>
 
-      <!-- ルーレット表示エリア -->
-      <div id="roulette-display" class="bg-paper border border-hairline rounded-xl p-3.5 sm:p-4">
+      <div id="roulette-display" class="bg-paper border border-hairline rounded-xl p-3 sm:p-3.5">
         <!-- JSで描画 -->
       </div>
     </section>
 
-    <!-- 操作バー＆9人フィルタ -->
+    <!-- 共有曲一覧コントロール＆フィルタ -->
     <section class="space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <!-- 左：一覧見出し & 曲数バッジ -->
         <div class="flex items-center gap-2 min-w-0">
           <h2 id="active-filter-label" class="text-base sm:text-lg font-extrabold tracking-tight text-ink truncate">すべての共有曲</h2>
-          <span id="filtered-count-badge" class="font-mono text-xs font-bold px-2 py-0.5 rounded-md bg-surfaceSubtle border border-hairline text-inkMuted shrink-0">0曲</span>
+          <span id="filtered-count-badge" class="font-mono text-xs font-bold px-2.5 py-0.5 rounded-full bg-surfaceSubtle border border-hairline text-inkMuted shrink-0">0曲</span>
         </div>
 
-        <!-- 右：開催回セレクト & プレイリスト出力 & 検索アイコン開閉 -->
-        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
+        <!-- 右：開催回セレクト & 並べ替え & 表示切替 & プレイリスト出力 & 検索 -->
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 w-full sm:w-auto justify-end">
           <!-- 開催回（水曜基準）ドロップダウン -->
           <div class="flex items-center bg-surface border border-hairline rounded-lg px-2.5 py-1.5 shadow-2xs flex-1 sm:flex-initial min-w-0">
             <svg class="w-3.5 h-3.5 text-vermilion mr-1.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -393,8 +404,33 @@
             </select>
           </div>
 
+          <!-- 並べ替え1ボタン切替（新しい順 → 古い順 → シャッフル） -->
+          <button id="sort-order-btn" type="button" onclick="cycleSortOrder()" title="並べ替えを切り替え（新しい順 / 古い順 / シャッフル）"
+            class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-lg bg-surface hover:bg-surfaceSubtle border border-hairline text-ink text-xs font-bold cursor-pointer shrink-0">
+            <svg id="sort-order-icon" class="w-3.5 h-3.5 text-vermilion shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 4.5h14.25M3 9h9.75M3 13.5h5.25m5.25-.75L17.25 9m0 0L21 12.75M17.25 9v12" />
+            </svg>
+            <span id="sort-order-label">新しい順</span>
+          </button>
+
+          <!-- 表示形式切替（Windowsフォルダ式：サムネ式 / リスト式） -->
+          <div class="inline-flex items-center bg-surface border border-hairline rounded-lg p-0.5 shrink-0" role="group" aria-label="表示形式の切り替え">
+            <button id="view-grid-btn" type="button" onclick="setViewMode('grid')" title="サムネ式（グリッド表示）"
+              class="inline-flex items-center justify-center w-7 h-7 rounded-md bg-ink text-paper cursor-pointer">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
+              </svg>
+            </button>
+            <button id="view-list-btn" type="button" onclick="setViewMode('list')" title="リスト式（一覧表示）"
+              class="inline-flex items-center justify-center w-7 h-7 rounded-md text-inkMuted hover:text-ink cursor-pointer">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zM3.75 12h.007v.008H3.75V12zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm-.375 5.25h.007v.008H3.75v-.008zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+              </svg>
+            </button>
+          </div>
+
           <button onclick="openPlaylistModal()"
-            class="ripple-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-ink hover:bg-ink/88 text-paper text-xs sm:text-sm font-bold shadow-2xs cursor-pointer shrink-0">
+            class="ripple-btn inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-lg bg-ink hover:bg-ink/88 text-paper text-xs sm:text-sm font-bold shadow-2xs cursor-pointer shrink-0">
             <svg class="w-4 h-4 text-vermilion" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 12h16.5m-16.5 3.75h16.5M3.75 19.5h16.5M5.625 4.5h12.75a1.875 1.875 0 010 3.75H5.625a1.875 1.875 0 010-3.75z" />
             </svg>
@@ -644,54 +680,38 @@
       </div>
 
       <div class="p-5 sm:p-6 overflow-y-auto space-y-4">
-        <div class="rounded-xl border border-hairline bg-paper p-3.5 sm:p-4 space-y-2.5">
+        <div class="rounded-xl border border-hairline bg-paper p-3.5 space-y-2">
+          <p class="text-xs font-extrabold text-ink">Spotify / Apple Music 等への転送手順（無料）</p>
           <p class="text-xs text-inkMuted leading-relaxed">
-            下のボタンを押すと曲リストが自動コピーされ、転送サイトが開きます。サイト内で<span class="font-bold text-ink">「テキスト入力」</span>を選んで、使いたいアプリに貼り付けるだけで自分のアプリにプレイリストが作れます。
+            下のボタンを押すと曲リストが自動コピーされ、転送サイトが開きます。サイト内で「テキスト入力」を選んで、使いたいアプリに貼り付けるだけで自分のアプリにプレイリストが作れます。
           </p>
-          <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-ink">
-            <span class="px-2 py-0.5 rounded bg-surface border border-hairline">1. 自動コピーして開く</span>
-            <span class="text-inkMuted">→</span>
-            <span class="px-2 py-0.5 rounded bg-surface border border-hairline">2.「テキスト入力」を選択</span>
-            <span class="text-inkMuted">→</span>
-            <span class="px-2 py-0.5 rounded bg-surface border border-hairline">3. 貼り付けてアプリ選択</span>
-          </div>
         </div>
 
         <div class="space-y-1.5">
           <div class="flex items-center justify-between">
-            <label for="playlist-export-text" class="text-xs font-extrabold text-ink">転送する曲リスト</label>
-            <span id="playlist-total-count" class="font-mono text-[11px] font-bold text-inkMuted">全0曲</span>
+            <label for="playlist-export-textarea" class="text-xs font-extrabold text-ink">出力される曲リスト（曲名 - アーティスト名）</label>
+            <span id="playlist-export-count" class="font-mono text-[11px] font-bold text-inkMuted">0曲</span>
           </div>
-          <textarea id="playlist-export-text" rows="6" readonly
-            class="w-full rounded-xl border border-hairline bg-paper p-3 font-mono text-xs text-ink leading-relaxed focus:outline-none"></textarea>
+          <textarea id="playlist-export-textarea" rows="6" readonly
+            class="w-full rounded-xl border border-hairline bg-paper p-3 font-mono text-xs text-ink leading-relaxed focus:outline-none resize-none"></textarea>
         </div>
 
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1">
-          <button type="button" onclick="copyAndOpenTuneMyMusic()"
-            class="ripple-btn flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-3 rounded-xl bg-vermilion hover:bg-vermilionHover text-white text-xs sm:text-sm font-extrabold shadow-sm cursor-pointer">
-            <span>コピーして TuneMyMusic を開く ↗</span>
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2 pt-1">
+          <button type="button" onclick="copyPlaylistTextOnly()"
+            class="px-4 py-2.5 rounded-xl border border-hairline bg-surface hover:bg-surfaceSubtle text-xs sm:text-sm font-bold text-ink cursor-pointer">
+            リストだけコピー
           </button>
-          <button type="button" onclick="copyPlaylistText()"
-            class="px-4 py-3 rounded-xl border border-hairline bg-surface hover:bg-surfaceSubtle text-xs font-bold text-ink shrink-0 cursor-pointer">
-            テキストのみコピー
-          </button>
-        </div>
-
-        <div class="pt-2 border-t border-hairline flex items-center justify-between gap-2">
-          <span class="text-[11px] text-inkMuted">印象タグ・感情値・BPMを含む研究データ</span>
-          <button type="button" onclick="exportResearchCsv()"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-hairline bg-paper hover:bg-surfaceSubtle text-xs font-bold text-ink cursor-pointer">
-            <svg class="w-3.5 h-3.5 text-forest" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
-            </svg>
-            <span>研究用CSV出力</span>
+          <button type="button" onclick="copyPlaylistAndOpenTuneMyMusic()"
+            class="ripple-btn inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-vermilion hover:bg-vermilionHover text-white text-xs sm:text-sm font-extrabold shadow-sm cursor-pointer">
+            <span>コピーして TuneMyMusic を開く</span>
+            <span>↗</span>
           </button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- ==================== 5. モーダル：設定・9人メンバー名・Slack・研究CSV・DEV開発用 ==================== -->
+  <!-- ==================== 5. モーダル：設定・アクセシビリティ・各種折りたたみメニュー ==================== -->
   <div id="settings-modal" class="hidden modal-backdrop fixed inset-0 z-50 bg-ink/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="modal-panel bg-surface rounded-t-3xl sm:rounded-2xl border border-hairline max-w-xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
       <div class="sm:hidden pt-2.5 pb-1 flex justify-center">
@@ -699,8 +719,8 @@
       </div>
       <div class="px-6 py-4 border-b border-hairline flex items-center justify-between">
         <div>
-          <h3 class="text-base sm:text-lg font-extrabold tracking-tight text-ink">設定・研究室アーカイブ</h3>
-          <p class="text-xs text-inkMuted">メンバー設定・Slack自動通知・研究用CSVエクスポート</p>
+          <h3 class="text-base sm:text-lg font-extrabold tracking-tight text-ink">設定</h3>
+          <p class="text-xs text-inkMuted">文字サイズ・表示の読みやすさ・各種詳細設定</p>
         </div>
         <button onclick="closeModal('settings-modal')" class="p-2 rounded-lg hover:bg-surfaceSubtle text-inkMuted cursor-pointer">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -709,38 +729,88 @@
         </button>
       </div>
 
-      <div class="p-6 overflow-y-auto space-y-6">
-        <!-- ゼミメンバー9人の名前編集 -->
-        <div class="space-y-3">
+      <div class="p-5 sm:p-6 overflow-y-auto space-y-3">
+        <!-- 1. アクセシビリティ設定（文字の大きさ・コントラスト） -->
+        <div class="rounded-xl border border-hairline bg-paper p-4 space-y-3.5">
           <div class="flex items-center justify-between">
-            <h4 class="text-xs sm:text-sm font-extrabold text-ink">ゼミメンバー9人の名前設定</h4>
-            <span class="font-mono text-[11px] text-inkMuted">8名 + 先生</span>
+            <h4 class="text-xs sm:text-sm font-extrabold text-ink">表示・アクセシビリティ</h4>
+            <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-surfaceSubtle border border-hairline text-inkMuted">端末ごとに保存</span>
           </div>
 
-          <div id="members-edit-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <!-- JSで9人分描画 -->
+          <!-- 文字の大きさ切替 -->
+          <div class="space-y-1.5">
+            <span class="block text-xs font-bold text-ink">文字の大きさ</span>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" data-font-size="normal" onclick="setFontSizeMode('normal')"
+                class="font-size-option-btn py-2 px-3 rounded-lg border text-xs font-extrabold cursor-pointer bg-ink text-paper border-ink">
+                標準
+              </button>
+              <button type="button" data-font-size="large" onclick="setFontSizeMode('large')"
+                class="font-size-option-btn py-2 px-3 rounded-lg border text-sm font-extrabold cursor-pointer bg-surface text-ink border-hairline">
+                大きめ
+              </button>
+              <button type="button" data-font-size="xlarge" onclick="setFontSizeMode('xlarge')"
+                class="font-size-option-btn py-2 px-3 rounded-lg border text-base font-extrabold cursor-pointer bg-surface text-ink border-hairline">
+                特大
+              </button>
+            </div>
           </div>
 
-          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <button type="button" onclick="copyShareableUrlWithGas()"
-              class="px-3.5 py-2 rounded-lg border border-hairline bg-paper hover:bg-surfaceSubtle text-xs font-bold text-ink cursor-pointer">
-              共有用URLをコピー（設定込み）
-            </button>
-            <button type="button" onclick="saveMembersList()"
-              class="ripple-btn px-4 py-2 rounded-lg bg-ink hover:bg-ink/88 text-paper text-xs font-extrabold cursor-pointer">
-              9人分の名前を保存
+          <!-- コントラスト強調切替 -->
+          <div class="flex items-center justify-between gap-3 pt-1 border-t border-hairline/70">
+            <div>
+              <p class="text-xs font-bold text-ink">文字・枠線のコントラスト強調</p>
+              <p class="text-[11px] text-inkMuted">薄い文字や境界線をくっきり見やすくします</p>
+            </div>
+            <button id="high-contrast-toggle-btn" type="button" onclick="toggleHighContrastMode()" role="switch" aria-checked="false"
+              class="w-11 h-6 rounded-full bg-hairline p-0.5 transition-colors cursor-pointer shrink-0 flex items-center">
+              <span id="high-contrast-toggle-knob" class="w-5 h-5 rounded-full bg-white shadow-xs transition-transform translate-x-0"></span>
             </button>
           </div>
         </div>
 
-        <!-- Slack自動通知＆研究室資産CSV出力 -->
-        <div class="rounded-xl border border-hairline bg-paper p-4 space-y-3.5">
-          <div class="flex items-center justify-between">
-            <h4 class="text-xs sm:text-sm font-extrabold text-ink">Slack自動通知・研究データ出力</h4>
-            <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-forest/10 text-forest">研究室資産</span>
-          </div>
+        <!-- 2. 折りたたみ：ゼミメンバー9人の名前設定 -->
+        <details class="rounded-xl border border-hairline bg-paper p-4">
+          <summary class="flex items-center justify-between cursor-pointer list-none">
+            <div class="flex items-center gap-2">
+              <span class="text-xs sm:text-sm font-extrabold text-ink">ゼミメンバー9人の名前設定</span>
+              <span class="font-mono text-[10px] text-inkMuted">8名 + 先生</span>
+            </div>
+            <svg class="w-4 h-4 text-inkMuted" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+            </svg>
+          </summary>
 
-          <div class="space-y-1.5">
+          <div class="mt-3.5 pt-3 border-t border-hairline space-y-3">
+            <div id="members-edit-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <!-- JSで9人分描画 -->
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <button type="button" onclick="copyShareableUrlWithGas()"
+                class="px-3.5 py-2 rounded-lg border border-hairline bg-surface hover:bg-surfaceSubtle text-xs font-bold text-ink cursor-pointer">
+                共有用URLをコピー（設定込み）
+              </button>
+              <button type="button" onclick="saveMembersList()"
+                class="ripple-btn px-4 py-2 rounded-lg bg-ink hover:bg-ink/88 text-paper text-xs font-extrabold cursor-pointer">
+                9人分の名前を保存
+              </button>
+            </div>
+          </div>
+        </details>
+
+        <!-- 3. 折りたたみ：Slack自動通知＆研究室資産CSV出力 -->
+        <details class="rounded-xl border border-hairline bg-paper p-4">
+          <summary class="flex items-center justify-between cursor-pointer list-none">
+            <div class="flex items-center gap-2">
+              <span class="text-xs sm:text-sm font-extrabold text-ink">Slack自動通知・研究データCSV出力</span>
+            </div>
+            <svg class="w-4 h-4 text-inkMuted" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+            </svg>
+          </summary>
+
+          <div class="mt-3.5 pt-3 border-t border-hairline space-y-3">
             <label for="slack-webhook-input" class="block text-xs font-bold text-ink">Slack Incoming Webhook URL（任意）</label>
             <p class="text-[11px] text-inkMuted leading-relaxed">設定すると、アプリから曲を追加した瞬間にゼミのSlackチャンネルへ自動で曲名・コメント・URLが投稿されます。</p>
             <div class="flex gap-2">
@@ -762,9 +832,9 @@
               </button>
             </div>
           </div>
-        </div>
+        </details>
 
-        <!-- DEV 開発用（GAS同期・データベース接続設定） -->
+        <!-- 4. 折りたたみ：DEV 開発用（GAS同期・データベース接続設定） -->
         <details id="dev-settings-details" class="rounded-xl border border-hairline bg-paper p-4">
           <summary class="flex items-center justify-between cursor-pointer list-none">
             <div class="flex items-center gap-2">
@@ -878,7 +948,10 @@
       MEMBERS: 'zemi_tune_members_v1',
       MY_APP: 'zemi_tune_my_app_v1',
       LISTENED: 'zemi_tune_listened_v1',
-      LAST_MEMBER: 'zemi_tune_last_member_v1'
+      LAST_MEMBER: 'zemi_tune_last_member_v1',
+      VIEW_MODE: 'zemi_tune_view_mode_v1',
+      FONT_SIZE: 'zemi_tune_font_size_v1',
+      HIGH_CONTRAST: 'zemi_tune_high_contrast_v1'
     };
 
     const IMPRESSION_TAGS = [
@@ -910,6 +983,11 @@
       filterMode: 'all',
       weekFilter: 'all',
       searchQuery: '',
+      sortOrder: 'desc', // 'desc'（新しい順） | 'asc'（古い順） | 'shuffle'（シャッフル）
+      shuffleWeights: new Map(),
+      viewMode: 'grid', // 'grid'（サムネ式） | 'list'（リスト式）
+      fontSize: 'normal', // 'normal' | 'large' | 'xlarge'
+      highContrast: false,
       rouletteSong: null,
       rouletteSpinning: false,
       selectedTags: new Set()
@@ -979,6 +1057,18 @@
         }
       } catch (e) {}
 
+      // 表示形式・アクセシビリティ設定を復元
+      const savedViewMode = localStorage.getItem(STORAGE_KEYS.VIEW_MODE);
+      if (savedViewMode === 'grid' || savedViewMode === 'list') {
+        state.viewMode = savedViewMode;
+      }
+      const savedFontSize = localStorage.getItem(STORAGE_KEYS.FONT_SIZE);
+      if (savedFontSize === 'normal' || savedFontSize === 'large' || savedFontSize === 'xlarge') {
+        state.fontSize = savedFontSize;
+      }
+      state.highContrast = localStorage.getItem(STORAGE_KEYS.HIGH_CONTRAST) === 'true';
+      applyAccessibilitySettings();
+
       // イベントリスナー登録
       const appSelect = document.getElementById('my-app-select');
       if (appSelect) {
@@ -1026,6 +1116,8 @@
 
       updateSelectedAppDot();
       updateGasConnectionUI();
+      updateSortButtonUI();
+      updateViewModeButtonUI();
       initRippleEffects();
 
       // 初回描画（ローカルキャッシュがあれば即座に表示）
@@ -1357,6 +1449,76 @@
       renderAll();
     }
 
+    // 並べ替え1ボタン切替（新しい順 → 古い順 → シャッフル）
+    function cycleSortOrder() {
+      if (state.sortOrder === 'desc') {
+        state.sortOrder = 'asc';
+      } else if (state.sortOrder === 'asc') {
+        state.sortOrder = 'shuffle';
+        regenerateShuffleWeights();
+      } else {
+        state.sortOrder = 'desc';
+      }
+      updateSortButtonUI();
+      renderSongsGrid();
+    }
+
+    function regenerateShuffleWeights() {
+      state.shuffleWeights.clear();
+      for (const s of state.songs) {
+        state.shuffleWeights.set(String(s.id), Math.random());
+      }
+    }
+
+    function updateSortButtonUI() {
+      const labelEl = document.getElementById('sort-order-label');
+      const iconEl = document.getElementById('sort-order-icon');
+      const btnEl = document.getElementById('sort-order-btn');
+      if (!labelEl || !iconEl || !btnEl) return;
+
+      if (state.sortOrder === 'desc') {
+        labelEl.textContent = '新しい順';
+        btnEl.classList.remove('bg-ink', 'text-paper', 'border-ink');
+        btnEl.classList.add('bg-surface', 'text-ink', 'border-hairline');
+        iconEl.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" d="M3 4.5h14.25M3 9h9.75M3 13.5h5.25m5.25-.75L17.25 9m0 0L21 12.75M17.25 9v12" />`;
+      } else if (state.sortOrder === 'asc') {
+        labelEl.textContent = '古い順';
+        btnEl.classList.remove('bg-ink', 'text-paper', 'border-ink');
+        btnEl.classList.add('bg-surface', 'text-ink', 'border-hairline');
+        iconEl.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" d="M3 4.5h14.25M3 9h9.75M3 13.5h9.75m4.5-4.5v12m0 0l-3.75-3.75M17.25 21L21 17.25" />`;
+      } else {
+        labelEl.textContent = 'シャッフル';
+        btnEl.classList.remove('bg-surface', 'text-ink', 'border-hairline');
+        btnEl.classList.add('bg-ink', 'text-paper', 'border-ink');
+        iconEl.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" d="M19.5 12c0-1.232-.046-2.453-.138-3.662a4.006 4.006 0 00-3.7-3.7 48.678 48.678 0 00-7.324 0 4.006 4.006 0 00-3.7 3.7c-.017.22-.032.441-.046.662M19.5 12l3-3m-3 3l-3-3m-12 3c0 1.232.046 2.453.138 3.662a4.006 4.006 0 003.7 3.7 48.656 48.656 0 007.324 0 4.006 4.006 0 003.7-3.7c.017-.22.032-.441.046-.662M4.5 12l3 3m-3-3l-3 3" />`;
+      }
+    }
+
+    // 表示形式切替（サムネ式 / リスト式）
+    function setViewMode(mode) {
+      if (mode !== 'grid' && mode !== 'list') return;
+      state.viewMode = mode;
+      try {
+        localStorage.setItem(STORAGE_KEYS.VIEW_MODE, mode);
+      } catch (e) {}
+      updateViewModeButtonUI();
+      renderSongsGrid();
+    }
+
+    function updateViewModeButtonUI() {
+      const gridBtn = document.getElementById('view-grid-btn');
+      const listBtn = document.getElementById('view-list-btn');
+      if (!gridBtn || !listBtn) return;
+
+      if (state.viewMode === 'grid') {
+        gridBtn.className = 'inline-flex items-center justify-center w-7 h-7 rounded-md bg-ink text-paper cursor-pointer';
+        listBtn.className = 'inline-flex items-center justify-center w-7 h-7 rounded-md text-inkMuted hover:text-ink cursor-pointer';
+      } else {
+        listBtn.className = 'inline-flex items-center justify-center w-7 h-7 rounded-md bg-ink text-paper cursor-pointer';
+        gridBtn.className = 'inline-flex items-center justify-center w-7 h-7 rounded-md text-inkMuted hover:text-ink cursor-pointer';
+      }
+    }
+
     function updateSelectedAppDot() {
       const dot = document.getElementById('selected-app-dot');
       const cfg = APP_CONFIG[state.myApp] || APP_CONFIG.spotify;
@@ -1471,75 +1633,109 @@
     // ==========================================
     // 5. 今日の一曲ルーレット＆画面描画
     // ==========================================
+    function renderAll() {
+      renderWeekFilterOptions();
+      renderFilterPills();
+      renderRouletteCard();
+      renderSongsGrid();
+    }
+
+    function renderSkeletonGrid() {
+      const gridContainer = document.getElementById('songs-grid');
+      if (!gridContainer) return;
+      const cards = Array.from({ length: 6 }).map(() => `
+        <div class="bg-surface border border-hairline rounded-2xl overflow-hidden flex flex-col">
+          <div class="aspect-square w-full skeleton-shimmer"></div>
+          <div class="p-3 space-y-2">
+            <div class="h-3 w-16 rounded skeleton-shimmer"></div>
+            <div class="h-4 w-3/4 rounded skeleton-shimmer"></div>
+            <div class="h-3 w-1/2 rounded skeleton-shimmer"></div>
+          </div>
+        </div>
+      `).join('');
+      gridContainer.innerHTML = `<div class="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">${cards}</div>`;
+    }
+
     function renderRouletteCard() {
       const container = document.getElementById('roulette-display');
       if (!container) return;
 
-      const pool = getFilteredSongs().length > 0 ? getFilteredSongs() : state.songs;
+      const pool = getFilteredSongs();
       if (pool.length === 0) {
         container.innerHTML = `
-          <div class="flex items-center justify-between gap-3 py-1">
-            <p class="text-xs sm:text-sm text-inkMuted">曲が追加されると、ここからランダムで1曲をピックアップできます。</p>
+          <div class="py-4 text-center text-xs text-inkMuted">
+            表示できる曲がまだありません。「＋ 曲を追加」から最初の1曲を登録しましょう。
           </div>
         `;
         return;
       }
 
-      const song = state.rouletteSong || pool[0];
+      let song = state.rouletteSong;
+      if (!song || !pool.some(s => String(s.id) === String(song.id))) {
+        song = pool[0];
+        state.rouletteSong = song;
+      }
+
+      const artUrl = getSongArtworkUrl(song);
       const appCfg = APP_CONFIG[state.myApp] || APP_CONFIG.spotify;
       const playUrl = buildPlaybackUrl(song, state.myApp);
-      const artUrl = getSongArtworkUrl(song);
       const cleanTitle = displayCleanText(song.title);
       const cleanArtist = displayCleanText(song.artist);
       const cleanMember = displayCleanText(song.member);
       const cleanComment = displayCleanText(song.comment);
-
-      const thumbHtml = artUrl
-        ? `<img src="${escapeHtml(artUrl)}" alt="${escapeHtml(cleanTitle)}"
-             onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"
-             class="w-16 h-16 sm:w-16 sm:h-16 rounded-xl object-cover border border-hairline shrink-0">
-           <div style="display:none" class="w-16 h-16 sm:w-16 sm:h-16 rounded-xl bg-ink items-center justify-center shrink-0">
-             <div class="w-6 h-6 rounded-full border-2 border-paper/40 flex items-center justify-center">
-               <div class="w-2 h-2 rounded-full bg-vermilion"></div>
-             </div>
-           </div>`
-        : `<div class="w-16 h-16 sm:w-16 sm:h-16 rounded-xl bg-ink flex items-center justify-center shrink-0">
-             <div class="w-6 h-6 rounded-full border-2 border-paper/40 flex items-center justify-center">
-               <div class="w-2 h-2 rounded-full bg-vermilion"></div>
-             </div>
-           </div>`;
+      const dateLabel = formatShortDate(song.date);
 
       container.innerHTML = `
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div class="flex items-start sm:items-center gap-3 min-w-0 flex-1">
-            ${thumbHtml}
-            <div class="min-w-0 flex-1 space-y-0.5">
-              <div class="flex items-center gap-1.5">
-                <span class="text-[11px] font-extrabold text-vermilion truncate">${escapeHtml(cleanMember)}</span>
-                ${song.date ? `<span class="font-mono text-[10px] text-inkMuted shrink-0">${escapeHtml(formatShortDate(song.date))}</span>` : ''}
+            <div class="w-16 h-16 sm:w-16 sm:h-16 rounded-xl bg-surfaceSubtle border border-hairline overflow-hidden shrink-0 flex items-center justify-center relative">
+              ${artUrl
+                ? `<img src="${escapeHtml(artUrl)}" alt="" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">`
+                : ''}
+              <div class="${artUrl ? 'hidden' : 'flex'} w-full h-full items-center justify-center bg-ink text-paper">
+                <div class="w-6 h-6 rounded-full bg-vermilion border-2 border-paper"></div>
               </div>
-              <p class="text-sm sm:text-base font-extrabold text-ink leading-snug line-clamp-2 break-words">${escapeHtml(cleanTitle)}</p>
-              <p class="text-xs font-medium text-inkMuted truncate">${escapeHtml(cleanArtist)}</p>
-              ${cleanComment ? `<p class="text-[11px] text-inkMuted/90 line-clamp-2 break-words pt-0.5">「${escapeHtml(cleanComment)}」</p>` : ''}
+            </div>
+
+            <div class="min-w-0 flex-1 space-y-0.5">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-surfaceSubtle border border-hairline text-ink">
+                  ${escapeHtml(cleanMember)}
+                </span>
+                ${dateLabel ? `<span class="font-mono text-[11px] text-inkMuted">${escapeHtml(dateLabel)}</span>` : ''}
+              </div>
+              <p class="text-sm sm:text-base font-extrabold text-ink leading-snug line-clamp-2 break-words">
+                ${escapeHtml(cleanTitle)}
+              </p>
+              <p class="text-xs font-medium text-inkMuted truncate">
+                ${escapeHtml(cleanArtist)}
+              </p>
+              ${cleanComment ? `<p class="text-[11px] text-inkMuted/90 line-clamp-1 pt-0.5">「${escapeHtml(cleanComment)}」</p>` : ''}
             </div>
           </div>
 
           <a href="${escapeHtml(playUrl)}" target="_blank" rel="noopener noreferrer" role="button"
-            style="background-color: ${appCfg.color};"
-            class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-white text-xs sm:text-sm font-extrabold shadow-sm hover:opacity-92 shrink-0">
-            <span>${escapeHtml(appCfg.label)}で聴く</span>
-            <span>→</span>
+            class="ripple-btn inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-surface hover:bg-surfaceSubtle border border-hairline text-xs sm:text-sm font-extrabold text-ink shadow-2xs shrink-0 w-full sm:w-auto">
+            <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${appCfg.color}"></span>
+            <span>${escapeHtml(appCfg.short)}で聴く</span>
+            <span class="text-vermilion">→</span>
           </a>
         </div>
       `;
     }
 
     function spinDailyRoulette() {
-      if (state.rouletteSpinning) return;
-      const filtered = getFilteredSongs();
-      const pool = filtered.length >= 2 ? filtered : state.songs;
+      const pool = getFilteredSongs();
       if (pool.length === 0) {
-        showToast('まずは「＋ 曲を追加」から曲を登録してください');
+        showToast('ルーレットを回せる曲がありません');
+        return;
+      }
+      if (state.rouletteSpinning) return;
+
+      if (pool.length === 1) {
+        state.rouletteSong = pool[0];
+        renderRouletteCard();
+        showToast(`「${displayCleanText(pool[0].title)}」が選ばれました`, 'music');
         return;
       }
 
@@ -1550,35 +1746,37 @@
       if (btnText) btnText.textContent = '選曲中...';
 
       let ticks = 0;
-      const maxTicks = pool.length === 1 ? 4 : 13;
-      const timer = setInterval(() => {
+      const maxTicks = 10;
+      const interval = setInterval(() => {
         ticks++;
         const randomPick = pool[Math.floor(Math.random() * pool.length)];
         state.rouletteSong = randomPick;
         renderRouletteCard();
 
         if (ticks >= maxTicks) {
-          clearInterval(timer);
+          clearInterval(interval);
           state.rouletteSpinning = false;
           if (btnIcon) btnIcon.classList.remove('vinyl-spinning-fast');
           if (btnText) btnText.textContent = 'ルーレットを回す';
+          showToast(`今日の一曲：「${displayCleanText(state.rouletteSong.title)}」`, 'music');
         }
-      }, 80);
+      }, 65);
     }
 
     function renderWeekFilterOptions() {
       const select = document.getElementById('week-filter-select');
       if (!select) return;
-
       const weeks = getAvailableWeeks();
-      const prevVal = state.weekFilter;
+      const currentVal = state.weekFilter;
 
-      select.innerHTML = `<option value="all">すべての回</option>` + weeks.map(w =>
-        `<option value="${escapeHtml(w.key)}">${escapeHtml(w.label)}（${w.count}曲）</option>`
-      ).join('');
+      const optionsHtml = [
+        `<option value="all">すべての回 (${state.songs.length}曲)</option>`,
+        ...weeks.map(w => `<option value="${escapeHtml(w.key)}">${escapeHtml(w.label)} (${w.count}曲)</option>`)
+      ].join('');
 
-      if (prevVal !== 'all' && weeks.some(w => w.key === prevVal)) {
-        select.value = prevVal;
+      select.innerHTML = optionsHtml;
+      if (currentVal === 'all' || weeks.some(w => w.key === currentVal)) {
+        select.value = currentVal;
       } else {
         state.weekFilter = 'all';
         select.value = 'all';
@@ -1589,166 +1787,91 @@
       const container = document.getElementById('filter-pills-container');
       if (!container) return;
 
-      const isAll = state.filterMode === 'all';
-      const allBtn = `
-        <button type="button" onclick="setMemberFilter('all')"
-          class="px-3 py-1.5 rounded-full text-xs font-extrabold border cursor-pointer ${
-            isAll
-              ? 'bg-ink text-paper border-ink shadow-2xs'
-              : 'bg-surface hover:bg-surfaceSubtle text-ink border-hairline'
+      const counts = new Map();
+      for (const s of state.songs) {
+        if (state.weekFilter !== 'all' && getSeminarWednesdayIso(s.date) !== state.weekFilter) continue;
+        const m = displayCleanText(s.member);
+        counts.set(m, (counts.get(m) || 0) + 1);
+      }
+
+      const totalCount = Array.from(counts.values()).reduce((a, b) => a + b, 0);
+      const allActive = state.filterMode === 'all';
+
+      const pills = [
+        `<button type="button" onclick="setMemberFilter('all')"
+          class="px-2.5 py-1 rounded-full text-xs font-extrabold border cursor-pointer ${
+            allActive
+              ? 'bg-ink text-paper border-ink'
+              : 'bg-surface hover:bg-surfaceSubtle text-inkMuted border-hairline'
           }">
-          すべて
-        </button>
-      `;
+          全員 <span class="font-mono text-[10px] opacity-80">${totalCount}</span>
+        </button>`,
+        ...state.members.map((member) => {
+          const cnt = counts.get(member) || 0;
+          const active = state.filterMode === member;
+          const safeMember = escapeHtml(member).replace(/'/g, "\\'");
+          return `
+            <button type="button" onclick="setMemberFilter('${safeMember}')"
+              class="px-2.5 py-1 rounded-full text-xs font-bold border cursor-pointer ${
+                active
+                  ? 'bg-vermilion text-white border-vermilion'
+                  : 'bg-surface hover:bg-surfaceSubtle text-ink border-hairline'
+              }">
+              ${escapeHtml(member)} <span class="font-mono text-[10px] opacity-75">${cnt}</span>
+            </button>
+          `;
+        })
+      ];
 
-      const memberBtns = state.members.map((member) => {
-        const active = state.filterMode === member;
-        return `
-          <button type="button" onclick="setMemberFilter('${escapeHtml(member).replace(/'/g, "\\'")}')"
-            class="px-3 py-1.5 rounded-full text-xs font-bold border cursor-pointer ${
-              active
-                ? 'bg-vermilion text-white border-vermilion shadow-2xs'
-                : 'bg-surface hover:bg-surfaceSubtle text-ink border-hairline'
-            }">
-            ${escapeHtml(member)}
-          </button>
-        `;
-      }).join('');
-
-      container.innerHTML = allBtn + memberBtns;
+      container.innerHTML = pills.join('');
     }
 
-    function buildSongCardHtml(song, staggerIdx = 0) {
-      const appCfg = APP_CONFIG[state.myApp] || APP_CONFIG.spotify;
-      const playUrl = buildPlaybackUrl(song, state.myApp);
-      const artUrl = getSongArtworkUrl(song);
-      const cleanTitle = displayCleanText(song.title);
-      const cleanArtist = displayCleanText(song.artist);
-      const cleanMember = displayCleanText(song.member);
-      const cleanComment = displayCleanText(song.comment);
-      const shortDate = formatShortDate(song.date);
-      const isListened = state.listenedIds.has(String(song.id));
-      const safeId = escapeHtml(String(song.id)).replace(/'/g, "\\'");
-      const songTags = Array.isArray(song.tags) ? song.tags.filter(Boolean) : [];
-      const hasBpm = song.bpm && Number(song.bpm) > 0;
+    function compareSongsBySortOrder(a, b) {
+      const aListened = state.listenedIds.has(String(a.id));
+      const bListened = state.listenedIds.has(String(b.id));
+      if (aListened !== bListened) {
+        return aListened ? 1 : -1;
+      }
 
-      const artworkHtml = artUrl
-        ? `<img src="${escapeHtml(artUrl)}" alt="${escapeHtml(cleanTitle)}" loading="lazy"
-             onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"
-             class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105">
-           <div style="display:none" class="w-full h-full bg-ink flex-col items-center justify-center p-4">
-             <div class="w-12 h-12 rounded-full border-2 border-paper/30 flex items-center justify-center">
-               <div class="w-3.5 h-3.5 rounded-full bg-vermilion border-2 border-paper"></div>
-             </div>
-           </div>`
-        : `<div class="w-full h-full bg-ink flex flex-col items-center justify-center p-4">
-             <div class="w-12 h-12 rounded-full border-2 border-paper/30 flex items-center justify-center">
-               <div class="w-3.5 h-3.5 rounded-full bg-vermilion border-2 border-paper"></div>
-             </div>
-           </div>`;
+      if (state.sortOrder === 'shuffle') {
+        const wa = state.shuffleWeights.get(String(a.id)) ?? 0.5;
+        const wb = state.shuffleWeights.get(String(b.id)) ?? 0.5;
+        return wa - wb;
+      }
 
-      const researchBadgesHtml = (songTags.length > 0 || hasBpm)
-        ? `<div class="flex flex-wrap items-center gap-1 pt-0.5">
-             ${songTags.slice(0, 2).map(t => `<span class="text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded bg-surfaceSubtle text-inkMuted border border-hairline/70">#${escapeHtml(t)}</span>`).join('')}
-             ${hasBpm ? `<span class="font-mono text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded bg-forest/10 text-forest">${escapeHtml(String(song.bpm))} BPM</span>` : ''}
-           </div>`
-        : '';
+      const dateA = String(a.date || '');
+      const dateB = String(b.date || '');
+      if (dateA !== dateB) {
+        return state.sortOrder === 'asc'
+          ? dateA.localeCompare(dateB)
+          : dateB.localeCompare(dateA);
+      }
 
-      return `
-        <article style="--stagger: ${Math.min(staggerIdx, 12)};"
-          class="card-enter min-w-0 w-full group bg-surface border border-hairline rounded-2xl overflow-hidden flex flex-col shadow-sm hover:shadow-md transition-shadow">
-          <!-- 正方形ジャケット（日付オーバーレイなし） -->
-          <div class="relative aspect-square w-full bg-surfaceSubtle overflow-hidden shrink-0">
-            <a href="${escapeHtml(playUrl)}" target="_blank" rel="noopener noreferrer" class="block w-full h-full">
-              ${artworkHtml}
-            </a>
-
-            <!-- 右上：聴いたよチェック＆編集ボタン -->
-            <div class="absolute top-2 right-2 flex items-center gap-1.5">
-              <button type="button" onclick="toggleListened('${safeId}', this, event)" title="${isListened ? '視聴済み' : '聴いたらチェック'}"
-                class="w-7 h-7 rounded-full backdrop-blur-sm border flex items-center justify-center cursor-pointer shadow-sm ${
-                  isListened
-                    ? 'bg-forest text-white border-forest'
-                    : 'bg-surface/90 hover:bg-surface text-inkMuted border-hairline'
-                }">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-                </svg>
-              </button>
-
-              <button type="button" onclick="openEditModal('${safeId}')" title="編集・削除"
-                class="w-7 h-7 rounded-full bg-surface/90 hover:bg-surface backdrop-blur-sm border border-hairline text-inkMuted hover:text-ink flex items-center justify-center cursor-pointer shadow-sm">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" />
-                </svg>
-              </button>
-            </div>
-          </div>
-
-          <!-- 曲情報 -->
-          <div class="p-2.5 sm:p-3.5 flex-1 min-w-0 flex flex-col justify-between gap-2">
-            <div class="space-y-1 min-w-0">
-              <span class="inline-block text-[10px] sm:text-[11px] font-extrabold text-vermilion bg-vermilion/10 px-2 py-0.5 rounded-md truncate max-w-full">
-                ${escapeHtml(cleanMember)}
-              </span>
-              <h3 class="text-xs sm:text-sm font-extrabold text-ink leading-snug line-clamp-2 break-words">
-                ${escapeHtml(cleanTitle)}
-              </h3>
-              <p class="text-[11px] sm:text-xs font-medium text-inkMuted truncate">
-                ${escapeHtml(cleanArtist)}
-              </p>
-              ${researchBadgesHtml}
-              ${cleanComment
-                ? `<p class="text-[11px] text-inkMuted/90 bg-paper rounded-lg px-2 py-1.5 leading-relaxed line-clamp-2 break-words mt-1">${escapeHtml(cleanComment)}</p>`
-                : ''
-              }
-            </div>
-
-            <!-- 最下部：左に日付、右に再生アプリカラーの「聴く →」ボタン -->
-            <div class="pt-2 border-t border-hairline/70 flex items-center justify-between gap-1.5 min-w-0">
-              <span class="font-mono text-[10px] sm:text-[11px] font-medium text-inkMuted whitespace-nowrap">
-                ${escapeHtml(shortDate)}
-              </span>
-              <a href="${escapeHtml(playUrl)}" target="_blank" rel="noopener noreferrer" role="button"
-                style="background-color: ${appCfg.color};"
-                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-white text-[11px] sm:text-xs font-extrabold shadow-sm hover:opacity-90 whitespace-nowrap shrink-0">
-                <span>聴く</span>
-                <span>→</span>
-              </a>
-            </div>
-          </div>
-        </article>
-      `;
-    }
-
-    function compareSongsByListenedAndDate(a, b) {
-      const aListened = state.listenedIds.has(String(a.id)) ? 1 : 0;
-      const bListened = state.listenedIds.has(String(b.id)) ? 1 : 0;
-      if (aListened !== bListened) return aListened - bListened;
-
-      const da = String(a.date || '');
-      const db = String(b.date || '');
-      if (da !== db) return db.localeCompare(da);
-      return String(b.id || '').localeCompare(String(a.id || ''));
+      const rowA = Number(a.rowIndex) || 0;
+      const rowB = Number(b.rowIndex) || 0;
+      if (rowA !== rowB) {
+        return state.sortOrder === 'asc' ? rowA - rowB : rowB - rowA;
+      }
+      return 0;
     }
 
     function renderSongsGrid() {
       const gridContainer = document.getElementById('songs-grid');
       const emptyState = document.getElementById('empty-state');
-      const labelEl = document.getElementById('active-filter-label');
-      const badgeEl = document.getElementById('filtered-count-badge');
+      const filterLabel = document.getElementById('active-filter-label');
+      const countBadge = document.getElementById('filtered-count-badge');
       if (!gridContainer) return;
 
       const filtered = getFilteredSongs();
 
-      if (labelEl) {
+      if (filterLabel) {
         const parts = [];
         if (state.weekFilter !== 'all') parts.push(formatWednesdayLabel(state.weekFilter));
         if (state.filterMode !== 'all') parts.push(`${state.filterMode}の選曲`);
-        labelEl.textContent = parts.length > 0 ? parts.join(' · ') : 'すべての共有曲';
+        filterLabel.textContent = parts.length > 0 ? parts.join(' / ') : 'すべての共有曲';
       }
-      if (badgeEl) {
-        badgeEl.textContent = `${filtered.length}曲`;
+      if (countBadge) {
+        countBadge.textContent = `${filtered.length}曲`;
       }
 
       if (filtered.length === 0) {
@@ -1756,273 +1879,236 @@
         if (emptyState) emptyState.classList.remove('hidden');
         return;
       }
-
       if (emptyState) emptyState.classList.add('hidden');
 
-      // 「すべての回」表示時は水曜回ごとに見出しをつけてグループ表示（視聴済みは各回の最下部へ）
-      if (state.weekFilter === 'all') {
+      const renderItemsBlock = (songsList, startStagger) => {
+        if (state.viewMode === 'list') {
+          const rowsHtml = songsList.map((song, idx) =>
+            buildSongListRowHtml(song, startStagger + idx, state.listenedIds.has(String(song.id)))
+          ).join('');
+          return `<div class="bg-surface border border-hairline rounded-2xl divide-y divide-hairline overflow-hidden">${rowsHtml}</div>`;
+        } else {
+          const cardsHtml = songsList.map((song, idx) =>
+            buildSongCardHtml(song, startStagger + idx, state.listenedIds.has(String(song.id)))
+          ).join('');
+          return `<div class="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">${cardsHtml}</div>`;
+        }
+      };
+
+      // 「すべての回」かつシャッフル以外の場合はゼミ回ごとに細い区切り見出し付きでグループ化
+      if (state.weekFilter === 'all' && state.sortOrder !== 'shuffle') {
         const groups = new Map();
         for (const song of filtered) {
-          const wKey = getSeminarWednesdayIso(song.date);
-          if (!groups.has(wKey)) groups.set(wKey, []);
-          groups.get(wKey).push(song);
+          const wedKey = getSeminarWednesdayIso(song.date);
+          if (!groups.has(wedKey)) groups.set(wedKey, []);
+          groups.get(wedKey).push(song);
         }
 
-        const sortedKeys = Array.from(groups.keys()).sort((a, b) => {
+        const sortedGroupKeys = Array.from(groups.keys()).sort((a, b) => {
           if (a === 'unknown') return 1;
           if (b === 'unknown') return -1;
-          return b.localeCompare(a);
+          return state.sortOrder === 'asc' ? a.localeCompare(b) : b.localeCompare(a);
         });
 
-        let cardCounter = 0;
-        gridContainer.innerHTML = sortedKeys.map((wKey) => {
-          const items = groups.get(wKey).slice().sort(compareSongsByListenedAndDate);
-          const cardsHtml = items.map(s => buildSongCardHtml(s, cardCounter++)).join('');
+        let staggerCounter = 0;
+        const sectionsHtml = sortedGroupKeys.map((wedKey) => {
+          const groupSongs = groups.get(wedKey).slice().sort(compareSongsBySortOrder);
+          const blockHtml = renderItemsBlock(groupSongs, staggerCounter);
+          staggerCounter += groupSongs.length;
+
           return `
-            <div class="space-y-3">
-              <div class="flex items-center gap-2.5 pt-1">
-                <span class="inline-flex items-center gap-1.5 font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-surface border border-hairline text-ink shrink-0">
-                  <span class="w-1.5 h-1.5 rounded-full bg-vermilion"></span>
-                  <span>${escapeHtml(formatWednesdayLabel(wKey))}</span>
-                </span>
-                <div class="h-px flex-1 bg-hairline"></div>
-                <span class="font-mono text-[11px] text-inkMuted shrink-0">${items.length}曲</span>
+            <div class="space-y-2.5">
+              <div class="flex items-center gap-2.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-vermilion shrink-0"></span>
+                <span class="font-mono text-xs font-extrabold text-ink tracking-tight">${escapeHtml(formatWednesdayLabel(wedKey))}</span>
+                <div class="h-px bg-hairline flex-1"></div>
+                <span class="font-mono text-[11px] font-bold text-inkMuted">${groupSongs.length}曲</span>
               </div>
-              <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
-                ${cardsHtml}
-              </div>
+              ${blockHtml}
             </div>
           `;
         }).join('');
+
+        gridContainer.innerHTML = sectionsHtml;
       } else {
-        const sortedItems = filtered.slice().sort(compareSongsByListenedAndDate);
-        gridContainer.innerHTML = `
-          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
-            ${sortedItems.map((s, idx) => buildSongCardHtml(s, idx)).join('')}
-          </div>
-        `;
+        const sorted = filtered.slice().sort(compareSongsBySortOrder);
+        gridContainer.innerHTML = renderItemsBlock(sorted, 0);
       }
     }
 
-    function renderSkeletonGrid() {
-      const gridContainer = document.getElementById('songs-grid');
-      if (!gridContainer) return;
-      const cards = Array.from({ length: 6 }).map(() => `
-        <div class="bg-surface border border-hairline rounded-2xl overflow-hidden">
-          <div class="aspect-square w-full skeleton-shimmer"></div>
-          <div class="p-3.5 space-y-2">
-            <div class="h-3 w-14 rounded skeleton-shimmer"></div>
-            <div class="h-4 w-4/5 rounded skeleton-shimmer"></div>
-            <div class="h-3 w-3/5 rounded skeleton-shimmer"></div>
+    function buildSongCardHtml(song, staggerIdx, isListened) {
+      const artUrl = getSongArtworkUrl(song);
+      const appCfg = APP_CONFIG[state.myApp] || APP_CONFIG.spotify;
+      const playUrl = buildPlaybackUrl(song, state.myApp);
+      const cleanTitle = displayCleanText(song.title);
+      const cleanArtist = displayCleanText(song.artist);
+      const cleanMember = displayCleanText(song.member);
+      const cleanComment = displayCleanText(song.comment);
+      const dateLabel = formatShortDate(song.date);
+      const safeId = escapeHtml(String(song.id)).replace(/'/g, "\\'");
+      const tags = Array.isArray(song.tags) ? song.tags.slice(0, 2) : [];
+
+      return `
+        <article style="--stagger: ${Math.min(staggerIdx, 18)}"
+          class="card-enter min-w-0 w-full bg-surface border border-hairline rounded-2xl overflow-hidden flex flex-col transition-opacity ${isListened ? 'opacity-60' : ''}">
+          <!-- ジャケット画像エリア -->
+          <div class="relative aspect-square w-full bg-surfaceSubtle overflow-hidden">
+            ${artUrl
+              ? `<img src="${escapeHtml(artUrl)}" alt="${escapeHtml(cleanTitle)}" loading="lazy" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">`
+              : ''}
+            <div class="${artUrl ? 'hidden' : 'flex'} w-full h-full items-center justify-center bg-ink text-paper">
+              <div class="w-10 h-10 rounded-full bg-vermilion border-2 border-paper"></div>
+            </div>
+
+            <!-- 左上：投稿メンバー名 -->
+            <span class="absolute top-2 left-2 max-w-[62%] truncate px-2 py-0.5 rounded-full bg-paper/92 backdrop-blur-xs border border-hairline text-[10px] sm:text-[11px] font-extrabold text-ink shadow-2xs">
+              ${escapeHtml(cleanMember)}
+            </span>
+
+            <!-- 右上：視聴チェック & 編集ボタン -->
+            <div class="absolute top-2 right-2 flex items-center gap-1">
+              <button type="button" onclick="openEditModal('${safeId}', event)" title="編集"
+                class="w-7 h-7 rounded-full bg-paper/92 hover:bg-white backdrop-blur-xs border border-hairline flex items-center justify-center text-inkMuted hover:text-ink shadow-2xs cursor-pointer">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487z" />
+                </svg>
+              </button>
+              <button type="button" onclick="toggleListened('${safeId}', this, event)" title="${isListened ? '未聴に戻す' : '視聴済みにする'}"
+                class="w-7 h-7 rounded-full backdrop-blur-xs border flex items-center justify-center shadow-2xs cursor-pointer ${
+                  isListened
+                    ? 'bg-forest border-forest text-white'
+                    : 'bg-paper/92 hover:bg-white border-hairline text-inkMuted hover:text-ink'
+                }">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- 曲情報エリア -->
+          <div class="p-3 sm:p-3.5 flex-1 flex flex-col justify-between gap-2 min-w-0">
+            <div class="space-y-1 min-w-0">
+              <h3 class="text-xs sm:text-sm font-extrabold text-ink leading-snug line-clamp-2 break-words">
+                ${escapeHtml(cleanTitle)}
+              </h3>
+              <p class="text-[11px] sm:text-xs font-medium text-inkMuted truncate">
+                ${escapeHtml(cleanArtist)}
+              </p>
+
+              ${cleanComment ? `
+                <p class="text-[11px] text-inkMuted/95 bg-paper border border-hairline/70 rounded-lg px-2 py-1.5 leading-relaxed line-clamp-2 break-words mt-1">
+                  ${escapeHtml(cleanComment)}
+                </p>
+              ` : ''}
+
+              ${(tags.length > 0 || song.bpm) ? `
+                <div class="flex flex-wrap items-center gap-1 pt-0.5">
+                  ${tags.map(t => `<span class="px-1.5 py-0.5 rounded bg-surfaceSubtle text-[10px] font-bold text-inkMuted">#${escapeHtml(t)}</span>`).join('')}
+                  ${song.bpm ? `<span class="px-1.5 py-0.5 rounded bg-surfaceSubtle font-mono text-[10px] font-bold text-inkMuted">${escapeHtml(String(song.bpm))}BPM</span>` : ''}
+                </div>
+              ` : ''}
+            </div>
+
+            <!-- カード下部：日付 & 再生リンク -->
+            <div class="pt-2 border-t border-hairline/70 flex items-center justify-between gap-1.5 min-w-0">
+              <span class="font-mono text-[11px] text-inkMuted shrink-0">${escapeHtml(dateLabel)}</span>
+              <a href="${escapeHtml(playUrl)}" target="_blank" rel="noopener noreferrer" role="button"
+                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-paper hover:bg-surfaceSubtle border border-hairline text-[11px] font-extrabold text-ink shrink-0">
+                <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color: ${appCfg.color}"></span>
+                <span>聴く</span>
+                <span class="text-vermilion">→</span>
+              </a>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function buildSongListRowHtml(song, staggerIdx, isListened) {
+      const artUrl = getSongArtworkUrl(song);
+      const appCfg = APP_CONFIG[state.myApp] || APP_CONFIG.spotify;
+      const playUrl = buildPlaybackUrl(song, state.myApp);
+      const cleanTitle = displayCleanText(song.title);
+      const cleanArtist = displayCleanText(song.artist);
+      const cleanMember = displayCleanText(song.member);
+      const cleanComment = displayCleanText(song.comment);
+      const dateLabel = formatShortDate(song.date);
+      const safeId = escapeHtml(String(song.id)).replace(/'/g, "\\'");
+
+      return `
+        <div style="--stagger: ${Math.min(staggerIdx, 24)}"
+          class="card-enter px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2.5 sm:gap-3 hover:bg-paper/70 transition-colors ${isListened ? 'opacity-60' : ''}">
+          <!-- 左：小型サムネイル + 曲情報 -->
+          <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+            <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-lg bg-surfaceSubtle border border-hairline overflow-hidden shrink-0 flex items-center justify-center">
+              ${artUrl
+                ? `<img src="${escapeHtml(artUrl)}" alt="" loading="lazy" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">`
+                : ''}
+              <div class="${artUrl ? 'hidden' : 'flex'} w-full h-full items-center justify-center bg-ink text-paper">
+                <div class="w-4 h-4 rounded-full bg-vermilion border border-paper"></div>
+              </div>
+            </div>
+
+            <div class="min-w-0 flex-1 space-y-0.5">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="px-1.5 py-0.2 rounded bg-surfaceSubtle border border-hairline text-[10px] font-extrabold text-ink shrink-0">
+                  ${escapeHtml(cleanMember)}
+                </span>
+                ${dateLabel ? `<span class="font-mono text-[10px] text-inkMuted shrink-0">${escapeHtml(dateLabel)}</span>` : ''}
+                ${song.bpm ? `<span class="hidden sm:inline font-mono text-[10px] text-inkMuted shrink-0">· ${escapeHtml(String(song.bpm))}BPM</span>` : ''}
+              </div>
+              <p class="text-xs sm:text-sm font-extrabold text-ink truncate">
+                ${escapeHtml(cleanTitle)}
+                <span class="font-medium text-inkMuted text-[11px] sm:text-xs ml-1">/ ${escapeHtml(cleanArtist)}</span>
+              </p>
+              ${cleanComment ? `<p class="text-[11px] text-inkMuted truncate">${escapeHtml(cleanComment)}</p>` : ''}
+            </div>
+          </div>
+
+          <!-- 右：操作ボタン群 -->
+          <div class="flex items-center gap-1.5 shrink-0">
+            <a href="${escapeHtml(playUrl)}" target="_blank" rel="noopener noreferrer" role="button"
+              class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-paper hover:bg-surfaceSubtle border border-hairline text-[11px] font-extrabold text-ink">
+              <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color: ${appCfg.color}"></span>
+              <span>聴く</span>
+              <span class="text-vermilion">→</span>
+            </a>
+            <button type="button" onclick="openEditModal('${safeId}', event)" title="編集"
+              class="w-8 h-8 rounded-lg bg-paper hover:bg-surfaceSubtle border border-hairline flex items-center justify-center text-inkMuted hover:text-ink cursor-pointer">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487z" />
+              </svg>
+            </button>
+            <button type="button" onclick="toggleListened('${safeId}', this, event)" title="${isListened ? '未聴に戻す' : '視聴済みにする'}"
+              class="w-8 h-8 rounded-lg border flex items-center justify-center cursor-pointer ${
+                isListened
+                  ? 'bg-forest border-forest text-white'
+                  : 'bg-paper hover:bg-surfaceSubtle border-hairline text-inkMuted hover:text-ink'
+              }">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+              </svg>
+            </button>
           </div>
         </div>
-      `).join('');
-      gridContainer.innerHTML = `<div class="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">${cards}</div>`;
-    }
-
-    function renderAll() {
-      renderWeekFilterOptions();
-      renderFilterPills();
-      renderRouletteCard();
-      renderSongsGrid();
+      `;
     }
 
     // ==========================================
-    // 6. URLからの曲情報・音響特徴量自動取得
-    // ==========================================
-    function extractFirstHttpUrl(text) {
-      const match = String(text || '').match(/https?:\/\/[^\s"'<>]+/);
-      return match ? match[0] : '';
-    }
-
-    function extractSpotifyTrackId(url) {
-      const match = String(url || '').match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?track\/([a-zA-Z0-9]{22})/);
-      return match ? match[1] : null;
-    }
-
-    function formatPitchClassKey(keyNum, modeNum) {
-      const names = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-      if (typeof keyNum !== 'number' || keyNum < 0 || keyNum > 11) return '';
-      const modeStr = modeNum === 1 ? 'Major' : (modeNum === 0 ? 'Minor' : '');
-      return `${names[keyNum]} ${modeStr}`.trim();
-    }
-
-    async function fetchSpotifyAudioFeatures(spotifyTrackId) {
-      if (!spotifyTrackId) return null;
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 4500);
-      try {
-        const res = await fetch(`https://api.reccobeats.com/v1/audio-features?ids=${encodeURIComponent(spotifyTrackId)}`, {
-          signal: controller.signal
-        });
-        clearTimeout(timeoutId);
-        if (!res.ok) return null;
-        const data = await res.json();
-        const item = Array.isArray(data?.content) ? data.content[0] : (Array.isArray(data) ? data[0] : null);
-        if (!item) return null;
-        return {
-          bpm: item.tempo ? Math.round(Number(item.tempo)) : '',
-          musicalKey: formatPitchClassKey(item.key, item.mode),
-          energy: typeof item.energy === 'number' ? Math.round(item.energy * 100) : '',
-          valenceScale: typeof item.valence === 'number' ? Math.min(5, Math.max(1, Math.round(item.valence * 4) + 1)) : null
-        };
-      } catch (e) {
-        clearTimeout(timeoutId);
-        return null;
-      }
-    }
-
-    function extractYoutubeVideoId(url) {
-      const str = String(url || '').trim();
-      if (!str) return null;
-      const match = str.match(/(?:youtube\.com\/watch\?(?:.*&)?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/|music\.youtube\.com\/watch\?(?:.*&)?v=)([a-zA-Z0-9_-]{11})/);
-      return (match && match[1]) ? match[1] : null;
-    }
-
-    async function fetchMetadataFromUrl(rawUrl) {
-      const url = extractFirstHttpUrl(rawUrl) || String(rawUrl || '').trim();
-      if (!url || !url.startsWith('http')) return null;
-
-      try {
-        // 1. YouTube / YouTube Music
-        const ytId = extractYoutubeVideoId(url);
-        if (ytId) {
-          const oembedUrl = `https://www.youtube.com/oembed?url=${encodeURIComponent(`https://www.youtube.com/watch?v=${ytId}`)}&format=json`;
-          const res = await fetch(oembedUrl);
-          if (res.ok) {
-            const data = await res.json();
-            return {
-              title: data.title || '',
-              artist: (data.author_name || '').replace(/\s*-\s*Topic$/i, '').trim(),
-              artwork: `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`
-            };
-          }
-          return {
-            title: '',
-            artist: '',
-            artwork: `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`
-          };
-        }
-
-        // 2. Spotify
-        if (url.includes('open.spotify.com')) {
-          const trackId = extractSpotifyTrackId(url);
-          const [oembedRes, features] = await Promise.all([
-            fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(url)}`).catch(() => null),
-            fetchSpotifyAudioFeatures(trackId)
-          ]);
-
-          let title = '';
-          let artist = '';
-          let artwork = '';
-          if (oembedRes && oembedRes.ok) {
-            const data = await oembedRes.json();
-            title = data.title || '';
-            artwork = data.thumbnail_url || '';
-            const byMatch = title.match(/^(.+?)\s+-\s+(?:song and lyrics by|Single by|EP by|Album by|by)\s+(.+)$/i);
-            if (byMatch) {
-              title = byMatch[1].trim();
-              artist = byMatch[2].replace(/\s*\|\s*Spotify$/i, '').trim();
-            }
-          }
-          return {
-            title,
-            artist,
-            artwork,
-            audioFeatures: features
-          };
-        }
-
-        // 3. Apple Music (iTunes Lookup API)
-        if (url.includes('music.apple.com')) {
-          const parsedUrl = new URL(url);
-          const trackId = parsedUrl.searchParams.get('i');
-          const pathIds = parsedUrl.pathname.match(/\/(\d{6,})/g);
-          const lookupId = trackId || (pathIds ? pathIds[pathIds.length - 1].replace('/', '') : null);
-
-          if (lookupId) {
-            const itunesRes = await fetch(`https://itunes.apple.com/lookup?id=${encodeURIComponent(lookupId)}&country=jp`);
-            if (itunesRes.ok) {
-              const json = await itunesRes.json();
-              const item = Array.isArray(json.results)
-                ? (json.results.find(r => r.wrapperType === 'track') || json.results[0])
-                : null;
-              if (item) {
-                const art = item.artworkUrl100
-                  ? item.artworkUrl100.replace('100x100bb', '600x600bb')
-                  : '';
-                return {
-                  title: item.trackName || item.collectionName || '',
-                  artist: item.artistName || '',
-                  artwork: art
-                };
-              }
-            }
-          }
-        }
-      } catch (e) {
-        console.warn('Metadata fetch error:', e);
-      }
-      return null;
-    }
-
-    async function autoFillFromUrlInput() {
-      const urlInput = document.getElementById('single-url-input');
-      const statusEl = document.getElementById('autofetch-status');
-      const featureStatusEl = document.getElementById('audio-feature-status');
-      const titleInput = document.getElementById('single-title-input');
-      const artistInput = document.getElementById('single-artist-input');
-      const artworkInput = document.getElementById('single-artwork-input');
-
-      const rawVal = urlInput ? urlInput.value.trim() : '';
-      const url = extractFirstHttpUrl(rawVal) || rawVal;
-      if (urlInput && url && url !== rawVal) {
-        urlInput.value = url;
-      }
-      if (!url) {
-        showToast('先に曲のURLを貼り付けてください');
-        return;
-      }
-
-      if (statusEl) statusEl.textContent = '取得中...';
-      if (featureStatusEl) featureStatusEl.textContent = '';
-      const meta = await fetchMetadataFromUrl(url);
-
-      if (meta && meta.audioFeatures) {
-        const af = meta.audioFeatures;
-        if (af.bpm) document.getElementById('single-bpm-input').value = af.bpm;
-        if (af.musicalKey) document.getElementById('single-key-input').value = af.musicalKey;
-        if (af.energy !== '') document.getElementById('single-energy-input').value = af.energy;
-        if (af.valenceScale) {
-          document.getElementById('single-valence-input').value = af.valenceScale;
-          document.getElementById('valence-value-label').textContent = `${af.valenceScale} / 5`;
-        }
-        if (featureStatusEl) featureStatusEl.textContent = '音響特徴量を自動取得';
-      }
-
-      if (meta && (meta.title || meta.artist || meta.artwork)) {
-        if (meta.title && titleInput) titleInput.value = meta.title;
-        if (meta.artist && artistInput) artistInput.value = meta.artist;
-        if (meta.artwork && artworkInput) artworkInput.value = meta.artwork;
-        if (statusEl) statusEl.textContent = meta.title ? '自動取得しました' : 'ジャケ写を取得しました';
-      } else {
-        if (statusEl) statusEl.textContent = '手入力してください';
-      }
-    }
-
-    // ==========================================
-    // 8. 曲の追加・編集・削除モーダル
+    // 6. 曲の追加・編集・削除モーダル
     // ==========================================
     function renderImpressionTagChips() {
       const container = document.getElementById('impression-tags-selector');
       if (!container) return;
-      container.innerHTML = IMPRESSION_TAGS.map(tag => {
-        const active = state.selectedTags.has(tag);
+      container.innerHTML = IMPRESSION_TAGS.map((tag) => {
+        const selected = state.selectedTags.has(tag);
+        const safeTag = escapeHtml(tag).replace(/'/g, "\\'");
         return `
-          <button type="button" onclick="toggleImpressionTag('${escapeHtml(tag)}')"
+          <button type="button" onclick="toggleImpressionTag('${safeTag}')"
             class="px-2.5 py-1 rounded-full text-[11px] font-bold border cursor-pointer ${
-              active
-                ? 'bg-ink text-paper border-ink'
+              selected
+                ? 'bg-vermilion text-white border-vermilion'
                 : 'bg-surface hover:bg-surfaceSubtle text-inkMuted border-hairline'
             }">
             #${escapeHtml(tag)}
@@ -2040,52 +2126,51 @@
       renderImpressionTagChips();
     }
 
-    function populateMemberSelect(selectedValue = '') {
+    function populateMemberSelect(selectedMember) {
       const select = document.getElementById('single-member-select');
       if (!select) return;
-      const list = [...state.members];
-      if (selectedValue && !list.includes(selectedValue)) {
-        list.unshift(selectedValue);
-      }
-      select.innerHTML = list.map(m =>
+      select.innerHTML = state.members.map(m =>
         `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`
       ).join('');
-      if (selectedValue) {
-        select.value = selectedValue;
+      const lastMember = selectedMember || localStorage.getItem(STORAGE_KEYS.LAST_MEMBER) || state.members[0];
+      if (state.members.includes(lastMember)) {
+        select.value = lastMember;
       }
     }
 
-    function populateWeekSelect(selectedWedIso = '') {
+    function populateWeekSelectOptions(selectedWedIso) {
       const select = document.getElementById('single-week-select');
       if (!select) return;
 
       const todayStr = getTodayString();
-      const currentWed = getSeminarWednesdayIso(todayStr);
-      const curDate = parseLocalDate(currentWed);
-      const prevWed = formatDateIso(new Date(curDate.getFullYear(), curDate.getMonth(), curDate.getDate() - 7));
-      const nextWed = formatDateIso(new Date(curDate.getFullYear(), curDate.getMonth(), curDate.getDate() + 7));
+      const currentWedIso = getSeminarWednesdayIso(todayStr);
+      const currentWedDate = parseLocalDate(currentWedIso) || new Date();
+      const prevWedDate = new Date(currentWedDate.getFullYear(), currentWedDate.getMonth(), currentWedDate.getDate() - 7);
+      const nextWedDate = new Date(currentWedDate.getFullYear(), currentWedDate.getMonth(), currentWedDate.getDate() + 7);
 
-      const weekKeys = new Set([nextWed, currentWed, prevWed]);
-      if (selectedWedIso && selectedWedIso !== 'unknown') {
-        weekKeys.add(selectedWedIso);
+      const candidateMap = new Map();
+      candidateMap.set(currentWedIso, `${formatWednesdayLabel(currentWedIso)}（今週）`);
+      candidateMap.set(formatDateIso(nextWedDate), `${formatWednesdayLabel(formatDateIso(nextWedDate))}（来週）`);
+      candidateMap.set(formatDateIso(prevWedDate), `${formatWednesdayLabel(formatDateIso(prevWedDate))}（先週）`);
+
+      for (const w of getAvailableWeeks()) {
+        if (w.key !== 'unknown' && !candidateMap.has(w.key)) {
+          candidateMap.set(w.key, w.label);
+        }
       }
-      getAvailableWeeks().forEach(w => {
-        if (w.key !== 'unknown') weekKeys.add(w.key);
-      });
+      if (selectedWedIso && selectedWedIso !== 'unknown' && !candidateMap.has(selectedWedIso)) {
+        candidateMap.set(selectedWedIso, formatWednesdayLabel(selectedWedIso));
+      }
 
-      const sortedKeys = Array.from(weekKeys).sort((a, b) => b.localeCompare(a));
-      select.innerHTML = sortedKeys.map(key => {
-        let suffix = '';
-        if (key === currentWed) suffix = '（今週）';
-        else if (key === prevWed) suffix = '（先週）';
-        else if (key === nextWed) suffix = '（来週）';
-        return `<option value="${escapeHtml(key)}">${escapeHtml(formatWednesdayLabel(key))}${suffix}</option>`;
-      }).join('');
+      const sortedKeys = Array.from(candidateMap.keys()).sort((a, b) => b.localeCompare(a));
+      select.innerHTML = sortedKeys.map(k =>
+        `<option value="${escapeHtml(k)}">${escapeHtml(candidateMap.get(k))}</option>`
+      ).join('');
 
-      select.value = (selectedWedIso && selectedWedIso !== 'unknown') ? selectedWedIso : currentWed;
+      select.value = (selectedWedIso && candidateMap.has(selectedWedIso)) ? selectedWedIso : currentWedIso;
     }
 
-    function getAddModalSnapshot() {
+    function captureAddModalSnapshot() {
       return JSON.stringify({
         member: document.getElementById('single-member-select')?.value || '',
         week: document.getElementById('single-week-select')?.value || '',
@@ -2093,16 +2178,13 @@
         title: document.getElementById('single-title-input')?.value || '',
         artist: document.getElementById('single-artist-input')?.value || '',
         comment: document.getElementById('single-comment-input')?.value || '',
-        tags: Array.from(state.selectedTags).sort(),
-        valence: document.getElementById('single-valence-input')?.value || '3',
-        arousal: document.getElementById('single-arousal-input')?.value || '3',
-        bpm: document.getElementById('single-bpm-input')?.value || '',
-        musicalKey: document.getElementById('single-key-input')?.value || '',
-        energy: document.getElementById('single-energy-input')?.value || ''
+        tags: Array.from(state.selectedTags).sort()
       });
     }
 
     function openAddModal() {
+      document.getElementById('add-modal-title').textContent = 'おすすめ曲を追加';
+      document.getElementById('single-submit-text').textContent = 'この曲を追加する';
       document.getElementById('edit-song-id').value = '';
       document.getElementById('edit-song-row-index').value = '';
       document.getElementById('single-artwork-input').value = '';
@@ -2113,8 +2195,9 @@
       document.getElementById('autofetch-status').textContent = '';
       document.getElementById('audio-feature-status').textContent = '';
 
-      state.selectedTags = new Set();
+      state.selectedTags.clear();
       renderImpressionTagChips();
+
       document.getElementById('single-valence-input').value = '3';
       document.getElementById('valence-value-label').textContent = '3 / 5';
       document.getElementById('single-arousal-input').value = '3';
@@ -2123,30 +2206,27 @@
       document.getElementById('single-key-input').value = '';
       document.getElementById('single-energy-input').value = '';
 
-      const savedLastMember = localStorage.getItem(STORAGE_KEYS.LAST_MEMBER);
-      const defaultMember = (savedLastMember && state.members.includes(savedLastMember))
-        ? savedLastMember
-        : (state.filterMode !== 'all' ? state.filterMode : state.members[0]);
-      populateMemberSelect(defaultMember);
-
-      const defaultWeek = state.weekFilter !== 'all'
-        ? state.weekFilter
-        : getSeminarWednesdayIso(getTodayString());
-      populateWeekSelect(defaultWeek);
-
-      document.getElementById('add-modal-title').textContent = 'おすすめ曲を追加';
-      document.getElementById('single-submit-text').textContent = 'この曲を追加する';
       document.getElementById('delete-song-btn').classList.add('hidden');
 
-      addModalInitialSnapshot = getAddModalSnapshot();
+      populateMemberSelect();
+      const defaultWeek = state.weekFilter !== 'all' ? state.weekFilter : getSeminarWednesdayIso(getTodayString());
+      populateWeekSelectOptions(defaultWeek);
+
+      addModalInitialSnapshot = captureAddModalSnapshot();
       document.getElementById('add-modal').classList.remove('hidden');
     }
 
-    function openEditModal(songId) {
+    function openEditModal(songId, event) {
+      if (event) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
       const song = state.songs.find(s => String(s.id) === String(songId));
       if (!song) return;
 
-      document.getElementById('edit-song-id').value = String(song.id || '');
+      document.getElementById('add-modal-title').textContent = '曲情報を編集';
+      document.getElementById('single-submit-text').textContent = '変更を保存する';
+      document.getElementById('edit-song-id').value = String(song.id);
       document.getElementById('edit-song-row-index').value = String(song.rowIndex || '');
       document.getElementById('single-artwork-input').value = song.artwork || '';
       document.getElementById('single-url-input').value = song.url || '';
@@ -2158,42 +2238,42 @@
 
       state.selectedTags = new Set(Array.isArray(song.tags) ? song.tags : []);
       renderImpressionTagChips();
+
       const val = Number(song.valence) || 3;
       const aro = Number(song.arousal) || 3;
       document.getElementById('single-valence-input').value = String(val);
       document.getElementById('valence-value-label').textContent = `${val} / 5`;
       document.getElementById('single-arousal-input').value = String(aro);
       document.getElementById('arousal-value-label').textContent = `${aro} / 5`;
-      document.getElementById('single-bpm-input').value = song.bpm || '';
+      document.getElementById('single-bpm-input').value = song.bpm ? String(song.bpm) : '';
       document.getElementById('single-key-input').value = displayCleanText(song.musicalKey || '');
-      document.getElementById('single-energy-input').value = (song.energy !== undefined && song.energy !== '') ? song.energy : '';
+      document.getElementById('single-energy-input').value = (song.energy !== undefined && song.energy !== '') ? String(song.energy) : '';
 
-      populateMemberSelect(displayCleanText(song.member));
-      populateWeekSelect(getSeminarWednesdayIso(song.date));
-
-      document.getElementById('add-modal-title').textContent = '曲情報を編集';
-      document.getElementById('single-submit-text').textContent = '変更を保存する';
       document.getElementById('delete-song-btn').classList.remove('hidden');
 
-      addModalInitialSnapshot = getAddModalSnapshot();
+      populateMemberSelect(displayCleanText(song.member));
+      populateWeekSelectOptions(getSeminarWednesdayIso(song.date));
+
+      addModalInitialSnapshot = captureAddModalSnapshot();
       document.getElementById('add-modal').classList.remove('hidden');
     }
 
     function requestCloseAddModal() {
-      if (getAddModalSnapshot() !== addModalInitialSnapshot) {
+      const currentSnapshot = captureAddModalSnapshot();
+      if (currentSnapshot !== addModalInitialSnapshot) {
         document.getElementById('confirm-discard-modal').classList.remove('hidden');
-        return;
+      } else {
+        closeModal('add-modal');
       }
+    }
+
+    function confirmDiscardAddModal() {
+      closeModal('confirm-discard-modal');
       closeModal('add-modal');
     }
 
     function cancelDiscardAddModal() {
-      document.getElementById('confirm-discard-modal').classList.add('hidden');
-    }
-
-    function confirmDiscardAddModal() {
-      document.getElementById('confirm-discard-modal').classList.add('hidden');
-      closeModal('add-modal');
+      closeModal('confirm-discard-modal');
     }
 
     function closeModal(modalId) {
@@ -2202,29 +2282,18 @@
     }
 
     async function submitSingleSong() {
-      const editId = document.getElementById('edit-song-id').value.trim();
-      const rowIndex = document.getElementById('edit-song-row-index').value.trim();
-      const member = document.getElementById('single-member-select').value.trim() || state.members[0];
-      const selectedWeek = document.getElementById('single-week-select').value.trim();
-      const rawUrl = document.getElementById('single-url-input').value.trim();
-      const url = extractFirstHttpUrl(rawUrl) || rawUrl;
       const titleInput = document.getElementById('single-title-input');
       const artistInput = document.getElementById('single-artist-input');
-      const title = titleInput.value.trim();
-      const artist = artistInput.value.trim();
-      const comment = document.getElementById('single-comment-input').value.trim();
-      const artwork = document.getElementById('single-artwork-input').value.trim();
+      const urlInput = document.getElementById('single-url-input');
+      const commentInput = document.getElementById('single-comment-input');
+      const memberSelect = document.getElementById('single-member-select');
+      const weekSelect = document.getElementById('single-week-select');
+      const artworkInput = document.getElementById('single-artwork-input');
+      const submitBtn = document.getElementById('single-submit-btn');
+      const submitText = document.getElementById('single-submit-text');
 
-      // 研究・印象記録項目
-      const tags = Array.from(state.selectedTags);
-      const valence = Number(document.getElementById('single-valence-input').value) || 3;
-      const arousal = Number(document.getElementById('single-arousal-input').value) || 3;
-      const bpmRaw = document.getElementById('single-bpm-input').value.trim();
-      const bpm = bpmRaw ? Number(bpmRaw) : '';
-      const musicalKey = document.getElementById('single-key-input').value.trim();
-      const energyRaw = document.getElementById('single-energy-input').value.trim();
-      const energy = energyRaw !== '' ? Number(energyRaw) : '';
-
+      const title = titleInput ? titleInput.value.trim() : '';
+      const artist = artistInput ? artistInput.value.trim() : '';
       if (!title) {
         triggerShake(titleInput);
         showToast('曲名を入力してください');
@@ -2236,104 +2305,118 @@
         return;
       }
 
-      const submitBtn = document.getElementById('single-submit-btn');
-      const submitTextEl = document.getElementById('single-submit-text');
-      const origBtnLabel = submitTextEl ? submitTextEl.textContent : '';
-      submitBtn.disabled = true;
-      if (submitTextEl && state.gasUrl) {
-        submitTextEl.textContent = 'スプレッドシートに送信中...';
-      }
+      const editId = document.getElementById('edit-song-id').value.trim();
+      const member = memberSelect ? memberSelect.value : state.members[0];
+      const selectedWeekIso = weekSelect ? weekSelect.value : getSeminarWednesdayIso(getTodayString());
+      const rawUrl = urlInput ? extractFirstHttpUrl(urlInput.value) || urlInput.value.trim() : '';
+      const comment = commentInput ? commentInput.value.trim() : '';
+      const artwork = artworkInput ? artworkInput.value.trim() : '';
+
+      const tagsArr = Array.from(state.selectedTags);
+      const valence = Number(document.getElementById('single-valence-input')?.value || 3);
+      const arousal = Number(document.getElementById('single-arousal-input')?.value || 3);
+      const bpmRaw = document.getElementById('single-bpm-input')?.value.trim() || '';
+      const musicalKey = document.getElementById('single-key-input')?.value.trim() || '';
+      const energyRaw = document.getElementById('single-energy-input')?.value.trim() || '';
 
       try {
         localStorage.setItem(STORAGE_KEYS.LAST_MEMBER, member);
       } catch (e) {}
 
+      // 投稿日の決定（新規時は今日、ただし別の週を選んだ場合はその週の水曜日に合わせる）
+      const todayStr = getTodayString();
+      const todayWedIso = getSeminarWednesdayIso(todayStr);
+      let targetDate = todayStr;
+      if (editId) {
+        const existing = state.songs.find(s => String(s.id) === editId);
+        if (existing && getSeminarWednesdayIso(existing.date) === selectedWeekIso && existing.date) {
+          targetDate = existing.date;
+        } else if (selectedWeekIso && selectedWeekIso !== 'unknown') {
+          targetDate = selectedWeekIso;
+        }
+      } else if (selectedWeekIso && selectedWeekIso !== todayWedIso && selectedWeekIso !== 'unknown') {
+        targetDate = selectedWeekIso;
+      }
+
+      const academicTerm = getAcademicTerm(targetDate);
+
+      if (submitBtn) submitBtn.disabled = true;
+      if (submitText) submitText.textContent = state.gasUrl ? '送信中...' : '保存中...';
+
       try {
         if (editId) {
           const idx = state.songs.findIndex(s => String(s.id) === editId);
-          let updatedDate = getTodayString();
           if (idx !== -1) {
-            const origSong = state.songs[idx];
-            const origWeek = getSeminarWednesdayIso(origSong.date);
-            updatedDate = (selectedWeek && selectedWeek !== origWeek)
-              ? selectedWeek
-              : (origSong.date || getTodayString());
-
-            state.songs[idx] = {
-              ...origSong,
-              date: updatedDate,
-              academicTerm: getAcademicTerm(updatedDate),
+            const updatedSong = {
+              ...state.songs[idx],
+              date: targetDate,
+              academicTerm,
               member,
               title,
               artist,
-              url,
+              url: rawUrl,
               comment,
               artwork,
-              tags,
+              tags: tagsArr,
               valence,
               arousal,
-              bpm,
+              bpm: bpmRaw ? Number(bpmRaw) : '',
               musicalKey,
-              energy
+              energy: energyRaw !== '' ? Number(energyRaw) : ''
             };
-          }
-          saveSongsToLocal();
-          renderAll();
+            state.songs[idx] = updatedSong;
+            saveSongsToLocal();
 
-          if (state.gasUrl) {
-            await postToGas({
-              action: 'update',
-              id: editId,
-              rowIndex,
-              date: updatedDate,
-              academicTerm: getAcademicTerm(updatedDate),
-              member: sanitizeForSheets(member),
-              title: sanitizeForSheets(title),
-              artist: sanitizeForSheets(artist),
-              url,
-              comment: sanitizeForSheets(comment),
-              artwork,
-              tags: tags.join(', '),
-              valence,
-              arousal,
-              bpm,
-              musicalKey: sanitizeForSheets(musicalKey),
-              energy
-            });
+            if (state.gasUrl) {
+              await postToGas({
+                action: 'update',
+                id: editId,
+                rowIndex: updatedSong.rowIndex,
+                date: targetDate,
+                academicTerm,
+                member: sanitizeForSheets(member),
+                title: sanitizeForSheets(title),
+                artist: sanitizeForSheets(artist),
+                url: rawUrl,
+                comment: sanitizeForSheets(comment),
+                artwork,
+                tags: tagsArr.join(', '),
+                valence,
+                arousal,
+                bpm: bpmRaw ? Number(bpmRaw) : '',
+                musicalKey: sanitizeForSheets(musicalKey),
+                energy: energyRaw !== '' ? Number(energyRaw) : ''
+              });
+            }
           }
           closeModal('add-modal');
-          showToast(state.gasUrl ? '曲情報を更新しました' : 'この端末にのみ更新しました（スプシ未接続）');
+          renderAll();
+          showToast('変更を保存しました');
         } else {
-          const newId = 'song-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
-          const today = getTodayString();
-          const currentWeek = getSeminarWednesdayIso(today);
-          const targetDate = (selectedWeek && selectedWeek !== currentWeek) ? selectedWeek : today;
-          const academicTerm = getAcademicTerm(targetDate);
-
+          const newId = `song-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
           const newSong = {
             id: newId,
+            rowIndex: Date.now(),
             date: targetDate,
             academicTerm,
             member,
             title,
             artist,
-            url,
+            url: rawUrl,
             comment,
             artwork,
-            tags,
+            tags: tagsArr,
             valence,
             arousal,
-            bpm,
+            bpm: bpmRaw ? Number(bpmRaw) : '',
             musicalKey,
-            energy
+            energy: energyRaw !== '' ? Number(energyRaw) : ''
           };
+
           pendingCreatedSongs.set(newId, { song: newSong, createdAt: Date.now() });
           state.songs.unshift(newSong);
           state.rouletteSong = newSong;
           saveSongsToLocal();
-          renderAll();
-
-          const weekLabel = formatWednesdayLabel(getSeminarWednesdayIso(targetDate));
 
           if (state.gasUrl) {
             await postToGas({
@@ -2344,155 +2427,324 @@
               member: sanitizeForSheets(member),
               title: sanitizeForSheets(title),
               artist: sanitizeForSheets(artist),
-              url,
+              url: rawUrl,
               comment: sanitizeForSheets(comment),
               artwork,
-              tags: tags.join(', '),
+              tags: tagsArr.join(', '),
               valence,
               arousal,
-              bpm,
+              bpm: bpmRaw ? Number(bpmRaw) : '',
               musicalKey: sanitizeForSheets(musicalKey),
-              energy,
-              slackWebhookUrl: state.slackWebhookUrl || ''
+              energy: energyRaw !== '' ? Number(energyRaw) : ''
             });
-            // GASのシート書き込み完了を待ってからバックグラウンドでrowIndex等を同期
-            setTimeout(() => {
-              syncSongsFromGas(false);
-            }, 1800);
           }
 
+          const weekLabel = formatWednesdayLabel(getSeminarWednesdayIso(targetDate));
           if (state.slackWebhookUrl) {
             postToSlackWebhook(newSong, weekLabel);
           }
 
           closeModal('add-modal');
-          if (state.gasUrl) {
-            showToast(`♪『${title}』を ${weekLabel} に共有しました`, 'music');
-          } else {
-            showToast(`この端末にのみ保存しました（スプシ未接続）`);
-          }
+          renderAll();
+          showToast(`【${weekLabel}】に共有しました！`, 'music');
         }
-      } catch (e) {
-        console.error(e);
-        showToast('スプレッドシートへの送信に失敗しました。通信環境を確認してください');
+      } catch (err) {
+        console.error('Submit error:', err);
+        closeModal('add-modal');
+        renderAll();
+        showToast('端末に保存しました（通信状況を確認してください）');
       } finally {
-        submitBtn.disabled = false;
-        if (submitTextEl) submitTextEl.textContent = origBtnLabel || 'この曲を追加する';
+        if (submitBtn) submitBtn.disabled = false;
+        if (submitText) submitText.textContent = editId ? '変更を保存する' : 'この曲を追加する';
       }
     }
 
     function deleteCurrentSong() {
-      const editId = document.getElementById('edit-song-id').value.trim();
+      const editId = document.getElementById('edit-song-id')?.value.trim();
       if (!editId) return;
-
       const song = state.songs.find(s => String(s.id) === editId);
-      const titleText = song ? displayCleanText(song.title) : 'この曲';
       const msgEl = document.getElementById('confirm-delete-message');
-      if (msgEl) {
-        msgEl.textContent = `『${titleText}』を削除します。削除すると元に戻せませんがよろしいですか？`;
+      if (msgEl && song) {
+        msgEl.textContent = `「${displayCleanText(song.title)}」を削除します。元に戻せませんがよろしいですか？`;
       }
       document.getElementById('confirm-delete-modal').classList.remove('hidden');
     }
 
     function cancelDeleteSongModal() {
-      document.getElementById('confirm-delete-modal').classList.add('hidden');
+      closeModal('confirm-delete-modal');
     }
 
     async function executeDeleteSong() {
-      const editId = document.getElementById('edit-song-id').value.trim();
-      const rowIndex = document.getElementById('edit-song-row-index').value.trim();
-      document.getElementById('confirm-delete-modal').classList.add('hidden');
+      const editId = document.getElementById('edit-song-id')?.value.trim();
+      closeModal('confirm-delete-modal');
+      closeModal('add-modal');
       if (!editId) return;
 
-      const btn = document.getElementById('delete-song-btn');
-      if (btn) btn.disabled = true;
+      const target = state.songs.find(s => String(s.id) === editId);
+      state.songs = state.songs.filter(s => String(s.id) !== editId);
+      pendingCreatedSongs.delete(editId);
+      saveSongsToLocal();
+      renderAll();
+      showToast('曲を削除しました');
 
-      try {
-        state.songs = state.songs.filter(s => String(s.id) !== editId);
-        saveSongsToLocal();
-        renderAll();
-        closeModal('add-modal');
-        showToast('曲を削除しました');
-
-        if (state.gasUrl) {
+      if (state.gasUrl && target) {
+        try {
           await postToGas({
             action: 'delete',
             id: editId,
-            rowIndex
+            rowIndex: target.rowIndex
           });
+        } catch (e) {
+          console.error('Delete sync failed:', e);
         }
-      } catch (e) {
-        console.error(e);
-        showToast('削除の同期に失敗しました');
-      } finally {
-        if (btn) btn.disabled = false;
       }
     }
 
     // ==========================================
-    // 9. プレイリスト出力（TuneMyMusic一括作成）
+    // 8. URL自動取得・プレイリスト出力
     // ==========================================
+    function extractFirstHttpUrl(text) {
+      const match = String(text || '').match(/https?:\/\/[^\s<>"']+/i);
+      return match ? match[0] : '';
+    }
+
+    function extractYoutubeVideoId(url) {
+      const str = String(url || '').trim();
+      if (!str) return '';
+      const patterns = [
+        /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/|music\.youtube\.com\/watch\?v=)([a-zA-Z0-9_-]{11})/,
+        /[?&]v=([a-zA-Z0-9_-]{11})/
+      ];
+      for (const re of patterns) {
+        const m = str.match(re);
+        if (m && m[1]) return m[1];
+      }
+      return '';
+    }
+
+    function extractSpotifyTrackId(url) {
+      const m = String(url || '').match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?track\/([a-zA-Z0-9]+)/i);
+      return m && m[1] ? m[1] : '';
+    }
+
+    async function autoFillFromUrlInput() {
+      const urlInput = document.getElementById('single-url-input');
+      const statusEl = document.getElementById('autofetch-status');
+      const audioStatusEl = document.getElementById('audio-feature-status');
+      if (!urlInput) return;
+
+      const extracted = extractFirstHttpUrl(urlInput.value);
+      if (!extracted) {
+        if (statusEl) statusEl.textContent = '有効なURLを入力してください';
+        return;
+      }
+      urlInput.value = extracted;
+      if (statusEl) statusEl.textContent = '曲情報を取得中...';
+
+      const titleInput = document.getElementById('single-title-input');
+      const artistInput = document.getElementById('single-artist-input');
+      const artworkInput = document.getElementById('single-artwork-input');
+
+      try {
+        // 1. YouTube / YouTube Music
+        const ytId = extractYoutubeVideoId(extracted);
+        if (ytId) {
+          if (artworkInput) artworkInput.value = `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`;
+          const res = await fetch(`https://noembed.com/embed?url=${encodeURIComponent(`https://www.youtube.com/watch?v=${ytId}`)}`);
+          if (res.ok) {
+            const data = await res.json();
+            if (data.title && titleInput && !titleInput.value.trim()) {
+              const parts = String(data.title).split(/\s[-–—]\s/);
+              if (parts.length >= 2) {
+                if (artistInput && !artistInput.value.trim()) artistInput.value = parts[0].trim();
+                titleInput.value = parts.slice(1).join(' - ').trim();
+              } else {
+                titleInput.value = data.title.trim();
+              }
+            }
+            if (data.author_name && artistInput && !artistInput.value.trim()) {
+              artistInput.value = String(data.author_name).replace(/\s*-\s*Topic$/i, '').trim();
+            }
+          }
+          if (statusEl) statusEl.textContent = 'YouTube情報を取得しました';
+          return;
+        }
+
+        // 2. Spotify
+        const spTrackId = extractSpotifyTrackId(extracted);
+        if (spTrackId || extracted.includes('open.spotify.com')) {
+          const res = await fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(extracted)}`);
+          if (res.ok) {
+            const data = await res.json();
+            if (data.thumbnail_url && artworkInput) artworkInput.value = data.thumbnail_url;
+            if (data.title && titleInput && !titleInput.value.trim()) {
+              titleInput.value = String(data.title).trim();
+            }
+          }
+          // 音響特徴量の自動取得（ReccoBeats API）
+          if (spTrackId) {
+            try {
+              const featRes = await fetch(`https://api.reccobeats.com/v1/audio-features?ids=${encodeURIComponent(spTrackId)}`);
+              if (featRes.ok) {
+                const featJson = await featRes.json();
+                const item = Array.isArray(featJson?.content) ? featJson.content[0] : (Array.isArray(featJson) ? featJson[0] : null);
+                if (item) {
+                  const bpmInput = document.getElementById('single-bpm-input');
+                  const energyInput = document.getElementById('single-energy-input');
+                  if (item.tempo && bpmInput && !bpmInput.value) bpmInput.value = Math.round(Number(item.tempo));
+                  if (typeof item.energy === 'number' && energyInput && !energyInput.value) energyInput.value = Math.round(item.energy * 100);
+                  if (audioStatusEl) audioStatusEl.textContent = '音響特徴量を自動取得';
+                }
+              }
+            } catch (e) {}
+          }
+          if (statusEl) statusEl.textContent = 'Spotify情報を取得しました';
+          return;
+        }
+
+        // 3. Apple Music
+        if (extracted.includes('music.apple.com')) {
+          const idMatch = extracted.match(/[?&]i=(\d+)/) || extracted.match(/\/(\d+)(?:\?|$)/);
+          if (idMatch && idMatch[1]) {
+            const res = await fetch(`https://itunes.apple.com/lookup?id=${idMatch[1]}&country=jp`);
+            if (res.ok) {
+              const data = await res.json();
+              const track = Array.isArray(data.results) ? data.results[0] : null;
+              if (track) {
+                if (track.trackName && titleInput && !titleInput.value.trim()) titleInput.value = track.trackName;
+                if (track.artistName && artistInput && !artistInput.value.trim()) artistInput.value = track.artistName;
+                if (track.artworkUrl100 && artworkInput) {
+                  artworkInput.value = track.artworkUrl100.replace('100x100bb', '600x600bb');
+                }
+                if (statusEl) statusEl.textContent = 'Apple Music情報を取得しました';
+                return;
+              }
+            }
+          }
+        }
+
+        // 4. その他サービス汎用フォールバック
+        const genericRes = await fetch(`https://noembed.com/embed?url=${encodeURIComponent(extracted)}`);
+        if (genericRes.ok) {
+          const data = await genericRes.json();
+          if (data.title && titleInput && !titleInput.value.trim()) titleInput.value = String(data.title).trim();
+          if (data.author_name && artistInput && !artistInput.value.trim()) artistInput.value = String(data.author_name).trim();
+          if (data.thumbnail_url && artworkInput) artworkInput.value = data.thumbnail_url;
+          if (statusEl) statusEl.textContent = '曲情報を取得しました';
+          return;
+        }
+
+        if (statusEl) statusEl.textContent = '自動取得できないURLのため手入力してください';
+      } catch (e) {
+        if (statusEl) statusEl.textContent = '自動取得できませんでした（手入力できます）';
+      }
+    }
+
     function openPlaylistModal() {
-      const targetSongs = getFilteredSongs();
-      const subtitleEl = document.getElementById('playlist-modal-subtitle');
-      const countEl = document.getElementById('playlist-total-count');
-      const textarea = document.getElementById('playlist-export-text');
+      const items = getFilteredSongs().slice().sort(compareSongsBySortOrder);
+      const textarea = document.getElementById('playlist-export-textarea');
+      const countEl = document.getElementById('playlist-export-count');
+      const subEl = document.getElementById('playlist-modal-subtitle');
 
-      if (subtitleEl) {
-        const parts = [];
-        if (state.weekFilter !== 'all') parts.push(formatWednesdayLabel(state.weekFilter));
-        if (state.filterMode !== 'all') parts.push(`${state.filterMode}の選曲`);
-        subtitleEl.textContent = parts.length > 0
-          ? `${parts.join(' · ')}（${targetSongs.length}曲）をまとめて作成できます`
-          : '表示中の曲リストを自分のアプリにまとめて作成できます';
-      }
-
-      if (countEl) {
-        countEl.textContent = `全${targetSongs.length}曲`;
-      }
-
-      if (textarea) {
-        textarea.value = targetSongs
-          .map(s => `${displayCleanText(s.title)} - ${displayCleanText(s.artist)}`)
-          .join('\n');
+      const lines = items.map(s => `${displayCleanText(s.title)} - ${displayCleanText(s.artist)}`.trim());
+      if (textarea) textarea.value = lines.join('\n');
+      if (countEl) countEl.textContent = `${items.length}曲`;
+      if (subEl) {
+        const scope = state.weekFilter !== 'all' ? formatWednesdayLabel(state.weekFilter) : '表示中';
+        subEl.textContent = `${scope}の${items.length}曲を自分のアプリにまとめて作成できます`;
       }
 
       document.getElementById('playlist-modal').classList.remove('hidden');
     }
 
-    function copyPlaylistText() {
-      const textarea = document.getElementById('playlist-export-text');
+    function copyPlaylistTextOnly() {
+      const textarea = document.getElementById('playlist-export-textarea');
       if (!textarea || !textarea.value.trim()) {
-        showToast('コピーする曲がありません');
-        return false;
+        showToast('コピーできる曲がありません');
+        return;
       }
       textarea.select();
-      textarea.setSelectionRange(0, textarea.value.length);
-      try {
-        document.execCommand('copy');
-        showToast('曲リストをクリップボードにコピーしました');
-        return true;
-      } catch (e) {
-        showToast('コピーに失敗しました');
-        return false;
-      }
+      document.execCommand('copy');
+      showToast('曲リストをコピーしました');
     }
 
-    function copyAndOpenTuneMyMusic() {
-      const copied = copyPlaylistText();
-      if (!copied) return;
-      showToast('コピー完了！サイト内で「テキスト入力」を選んで貼り付けてください');
+    function copyPlaylistAndOpenTuneMyMusic() {
+      const textarea = document.getElementById('playlist-export-textarea');
+      if (!textarea || !textarea.value.trim()) {
+        showToast('転送できる曲がありません');
+        return;
+      }
+      textarea.select();
+      document.execCommand('copy');
+      showToast('曲リストをコピーしました！サイト内で「テキスト入力」を選んで貼り付けてください');
       window.open('https://www.tunemymusic.com/ja/transfer', '_blank', 'noopener,noreferrer');
     }
 
     // ==========================================
-    // 10. 設定モーダル（9人メンバー編集・Slack連携・CSV出力・GAS連携）
+    // 10. 設定モーダル（アクセシビリティ・各種折りたたみメニュー）
     // ==========================================
+    function applyAccessibilitySettings() {
+      const root = document.documentElement;
+      const sizeMap = {
+        normal: '16px',
+        large: '18px',
+        xlarge: '20px'
+      };
+      root.style.fontSize = sizeMap[state.fontSize] || '16px';
+
+      if (state.highContrast) {
+        root.classList.add('a11y-high-contrast');
+      } else {
+        root.classList.remove('a11y-high-contrast');
+      }
+      updateAccessibilityUI();
+    }
+
+    function updateAccessibilityUI() {
+      document.querySelectorAll('.font-size-option-btn').forEach((btn) => {
+        const mode = btn.getAttribute('data-font-size');
+        const active = mode === state.fontSize;
+        btn.classList.toggle('bg-ink', active);
+        btn.classList.toggle('text-paper', active);
+        btn.classList.toggle('border-ink', active);
+        btn.classList.toggle('bg-surface', !active);
+        btn.classList.toggle('text-ink', !active);
+        btn.classList.toggle('border-hairline', !active);
+      });
+
+      const toggleBtn = document.getElementById('high-contrast-toggle-btn');
+      const toggleKnob = document.getElementById('high-contrast-toggle-knob');
+      if (toggleBtn && toggleKnob) {
+        toggleBtn.setAttribute('aria-checked', state.highContrast ? 'true' : 'false');
+        toggleBtn.classList.toggle('bg-ink', state.highContrast);
+        toggleBtn.classList.toggle('bg-hairline', !state.highContrast);
+        toggleKnob.classList.toggle('translate-x-5', state.highContrast);
+        toggleKnob.classList.toggle('translate-x-0', !state.highContrast);
+      }
+    }
+
+    function setFontSizeMode(mode) {
+      if (mode !== 'normal' && mode !== 'large' && mode !== 'xlarge') return;
+      state.fontSize = mode;
+      try {
+        localStorage.setItem(STORAGE_KEYS.FONT_SIZE, mode);
+      } catch (e) {}
+      applyAccessibilitySettings();
+    }
+
+    function toggleHighContrastMode() {
+      state.highContrast = !state.highContrast;
+      try {
+        localStorage.setItem(STORAGE_KEYS.HIGH_CONTRAST, state.highContrast ? 'true' : 'false');
+      } catch (e) {}
+      applyAccessibilitySettings();
+    }
+
     function openSettingsModal(openDevSection = false) {
       const grid = document.getElementById('members-edit-grid');
       if (grid) {
         grid.innerHTML = state.members.map((name, idx) => `
-          <div class="flex items-center gap-2 bg-paper border border-hairline rounded-lg px-2.5 py-1.5">
+          <div class="flex items-center gap-2 bg-surface border border-hairline rounded-lg px-2.5 py-1.5">
             <span class="font-mono text-[11px] font-bold text-inkMuted w-4">${idx + 1}</span>
             <input type="text" data-member-idx="${idx}" value="${escapeHtml(name)}"
               class="member-name-input w-full bg-transparent text-xs sm:text-sm font-bold text-ink focus:outline-none">
@@ -2503,10 +2755,15 @@
       if (slackInput) {
         slackInput.value = state.slackWebhookUrl || '';
       }
+      // 開くたびに詳細折りたたみは閉じた状態に揃え、未接続バナーからのみDEVを開く
+      document.querySelectorAll('#settings-modal details').forEach((d) => {
+        d.open = false;
+      });
       const devDetails = document.getElementById('dev-settings-details');
       if (devDetails && openDevSection) {
         devDetails.open = true;
       }
+      updateAccessibilityUI();
       updateGasConnectionUI();
       document.getElementById('settings-modal').classList.remove('hidden');
     }
