@@ -708,7 +708,168 @@
 
           <!-- コントラスト強調切替 -->
           <div class="flex items-center justify-between gap-3 pt-1 border-t border-hairline/70">
-          <button type="button" onclick="executeDeleteSong()"
+            <div>
+              <span class="block text-xs font-bold text-ink">文字・枠線のコントラスト強調</span>
+              <span class="block text-[11px] text-inkMuted">薄い文字や境界線をくっきり濃く表示します</span>
+            </div>
+            <button id="high-contrast-toggle-btn" type="button" role="switch" aria-checked="false" onclick="toggleHighContrastMode()"
+              class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-hairline transition-colors duration-200 focus:outline-none">
+              <span id="high-contrast-toggle-knob" class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition duration-200 translate-x-0"></span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. 折りたたみ：メンバー9人の名前設定 -->
+        <details class="group rounded-xl border border-hairline bg-paper overflow-hidden">
+          <summary class="px-4 py-3 text-xs sm:text-sm font-extrabold text-ink cursor-pointer flex items-center justify-between select-none hover:bg-surfaceSubtle/60">
+            <span>メンバー9人の名前設定</span>
+            <span class="text-xs font-bold text-inkMuted group-open:rotate-180 transition-transform">▼</span>
+          </summary>
+          <div class="px-4 pb-4 pt-2 border-t border-hairline/70 space-y-3">
+            <p class="text-[11px] text-inkMuted">フィルタや投稿者・評価者選択に表示される9人分の名前を編集できます。</p>
+            <div id="members-edit-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <!-- JSで9人分の入力欄を描画 -->
+            </div>
+            <div class="flex justify-end">
+              <button type="button" onclick="saveMembersList()"
+                class="px-4 py-2 rounded-lg bg-ink hover:bg-ink/88 text-paper text-xs font-extrabold cursor-pointer">
+                メンバー名を保存
+              </button>
+            </div>
+          </div>
+        </details>
+
+        <!-- 3. 折りたたみ：Slack自動通知・研究データCSV出力 -->
+        <details class="group rounded-xl border border-hairline bg-paper overflow-hidden">
+          <summary class="px-4 py-3 text-xs sm:text-sm font-extrabold text-ink cursor-pointer flex items-center justify-between select-none hover:bg-surfaceSubtle/60">
+            <span>Slack自動通知・研究データCSV出力</span>
+            <span class="text-xs font-bold text-inkMuted group-open:rotate-180 transition-transform">▼</span>
+          </summary>
+          <div class="px-4 pb-4 pt-2 border-t border-hairline/70 space-y-4">
+            <!-- Slack Incoming Webhook -->
+            <div class="space-y-2">
+              <label for="slack-webhook-input" class="block text-xs font-extrabold text-ink">Slack Incoming Webhook URL（任意）</label>
+              <p class="text-[11px] text-inkMuted leading-relaxed">
+                設定すると、アプリから曲を追加した瞬間にゼミのSlackチャンネルへ選曲・コメント・URLが自動投稿されます。
+              </p>
+              <input id="slack-webhook-input" type="url" placeholder="https://hooks.slack.com/services/..."
+                class="w-full rounded-lg border border-hairline bg-surface px-3 py-2 text-xs font-mono text-ink focus:outline-none focus:border-ink">
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="saveSlackWebhookUrl()"
+                  class="px-3.5 py-1.5 rounded-lg bg-ink hover:bg-ink/88 text-paper text-xs font-extrabold cursor-pointer">
+                  Slack設定を保存
+                </button>
+                <button type="button" onclick="testSlackNotification()"
+                  class="px-3.5 py-1.5 rounded-lg border border-hairline bg-surface hover:bg-surfaceSubtle text-xs font-bold text-ink cursor-pointer">
+                  テスト通知を送る
+                </button>
+              </div>
+            </div>
+
+            <!-- 研究用CSVダウンロード -->
+            <div class="pt-3 border-t border-hairline/70 space-y-2">
+              <p class="text-xs font-extrabold text-ink">研究データCSVエクスポート</p>
+              <p class="text-[11px] text-inkMuted leading-relaxed">
+                全曲の音響特徴量（BPM・キー・Energy）と、メンバー別の印象評価（タグ・Valence・Arousal・メモ）をExcel/Pythonで分析できるCSV形式でダウンロードします。
+              </p>
+              <button type="button" onclick="exportResearchCsv()"
+                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-forest hover:bg-forest/90 text-white text-xs font-extrabold cursor-pointer">
+                <span>研究用CSVをダウンロード</span>
+              </button>
+            </div>
+          </div>
+        </details>
+
+        <!-- 4. 折りたたみ：DEV 開発用メニュー（GASスプレッドシート連携） -->
+        <details id="dev-settings-details" class="group rounded-xl border border-hairline bg-paper overflow-hidden">
+          <summary class="px-4 py-3 text-xs sm:text-sm font-extrabold text-ink cursor-pointer flex items-center justify-between select-none hover:bg-surfaceSubtle/60">
+            <div class="flex items-center gap-2">
+              <span class="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-ink text-paper">DEV</span>
+              <span>開発用メニュー（スプレッドシート同期・共有URL）</span>
+            </div>
+            <span class="text-xs font-bold text-inkMuted group-open:rotate-180 transition-transform">▼</span>
+          </summary>
+          <div class="px-4 pb-4 pt-3 border-t border-hairline/70 space-y-3.5">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-inkMuted"></span>
+                <span id="sync-status-text" class="text-xs font-bold text-ink">ローカル保存モード</span>
+              </div>
+              <button type="button" onclick="syncSongsFromGas(true)"
+                class="px-2.5 py-1 rounded-lg border border-hairline bg-surface hover:bg-surfaceSubtle text-[11px] font-bold text-ink cursor-pointer">
+                今すぐ再同期
+              </button>
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="gas-url-input" class="block text-xs font-extrabold text-ink">Google Apps Script (GAS) WebアプリURL</label>
+              <input id="gas-url-input" type="url" placeholder="https://script.google.com/macros/s/.../exec"
+                class="w-full rounded-lg border border-hairline bg-surface px-3 py-2 text-xs font-mono text-ink focus:outline-none focus:border-ink">
+              <div class="flex flex-wrap items-center gap-2 pt-1">
+                <button type="button" onclick="saveGasUrlSettings()"
+                  class="px-3.5 py-1.5 rounded-lg bg-vermilion hover:bg-vermilionHover text-white text-xs font-extrabold cursor-pointer">
+                  接続して保存
+                </button>
+                <button type="button" onclick="copyShareableUrlWithGas()"
+                  class="px-3.5 py-1.5 rounded-lg bg-ink hover:bg-ink/88 text-paper text-xs font-extrabold cursor-pointer">
+                  共有用URLをコピー（設定込み）
+                </button>
+                <button type="button" onclick="clearGasUrl()"
+                  class="px-3 py-1.5 rounded-lg border border-hairline bg-surface hover:bg-surfaceSubtle text-xs font-bold text-inkMuted cursor-pointer">
+                  解除
+                </button>
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-hairline/70 space-y-1.5">
+              <p class="text-[11px] font-bold text-ink">スプレッドシート側スクリプト更新用</p>
+              <p class="text-[11px] text-inkMuted leading-relaxed">
+                メンバー別の印象評価（P列）や音響特徴量をシートに保存するには、以下の最新GASコードをコピーしてGASエディタに貼り付け、新バージョンでデプロイしてください。
+              </p>
+              <button type="button" onclick="copyExtendedGasCode()"
+                class="px-3.5 py-1.5 rounded-lg border border-hairline bg-surface hover:bg-surfaceSubtle text-xs font-extrabold text-ink cursor-pointer">
+                最新GASコード（コード.gs）をコピー
+              </button>
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 6-1. モーダル：入力破棄の確認 ==================== -->
+  <div id="confirm-discard-modal" class="hidden modal-backdrop fixed inset-0 z-[60] bg-ink/55 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="modal-panel bg-surface rounded-2xl border border-hairline max-w-sm w-full p-5 shadow-2xl space-y-4">
+      <div class="space-y-1.5">
+        <h4 class="text-base font-extrabold text-ink">入力中の内容を破棄しますか？</h4>
+        <p class="text-xs text-inkMuted leading-relaxed">保存せずに閉じると、入力した内容は消えてしまいます。</p>
+      </div>
+      <div class="flex items-center justify-end gap-2">
+        <button type="button" onclick="cancelDiscardAddModal()"
+          class="px-3.5 py-2 rounded-lg border border-hairline bg-surface hover:bg-surfaceSubtle text-xs font-bold text-ink cursor-pointer">
+          入力を続ける
+        </button>
+        <button type="button" onclick="confirmDiscardAddModal()"
+          class="px-4 py-2 rounded-lg bg-vermilion hover:bg-vermilionHover text-white text-xs font-extrabold cursor-pointer">
+          破棄して閉じる
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 6-2. モーダル：曲削除の確認 ==================== -->
+  <div id="confirm-delete-modal" class="hidden modal-backdrop fixed inset-0 z-[60] bg-ink/55 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="modal-panel bg-surface rounded-2xl border border-hairline max-w-sm w-full p-5 shadow-2xl space-y-4">
+      <div class="space-y-1.5">
+        <h4 class="text-base font-extrabold text-ink">この曲を削除しますか？</h4>
+        <p id="confirm-delete-message" class="text-xs text-inkMuted leading-relaxed">この曲を削除します。元に戻せませんがよろしいですか？</p>
+      </div>
+      <div class="flex items-center justify-end gap-2">
+        <button type="button" onclick="cancelDeleteSongModal()"
+          class="px-3.5 py-2 rounded-lg border border-hairline bg-surface hover:bg-surfaceSubtle text-xs font-bold text-ink cursor-pointer">
+          キャンセル
+        </button>
+        <button type="button" onclick="executeDeleteSong()"
           class="px-4 py-2 rounded-lg bg-vermilion hover:bg-vermilionHover text-white text-xs sm:text-sm font-bold cursor-pointer">
           削除する
         </button>
@@ -1941,8 +2102,8 @@
 
             <!-- カード下部：評価ボタン & 再生リンク -->
             <div class="pt-2 border-t border-hairline/70 flex items-center justify-between gap-1.5 min-w-0">
-              <button type="button" onclick="openEvalModal('${safeId}', event)" title="聴きながら印象評価を記録"
-                class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-extrabold cursor-pointer shrink-0 ${
+              <button type="button" data-eval-song-id="${escapeHtml(String(song.id))}" onclick="openEvalModal('${safeId}', event)" title="聴きながら印象評価を記録"
+                class="eval-trigger-btn inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-[11px] font-extrabold cursor-pointer shrink-0 ${
                   evalCount > 0
                     ? 'bg-vermilion/10 border-vermilion/30 text-vermilion hover:bg-vermilion/15'
                     : 'bg-paper hover:bg-surfaceSubtle border-hairline text-inkMuted hover:text-ink'
@@ -1952,7 +2113,7 @@
               </button>
 
               <a href="${escapeHtml(playUrl)}" target="_blank" rel="noopener noreferrer" role="button"
-                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-paper hover:bg-surfaceSubtle border border-hairline text-[11px] font-extrabold text-ink shrink-0">
+                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-paper hover:bg-surfaceSubtle border border-hairline text-[11px] font-extrabold text-ink shrink-0">
                 <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color: ${appCfg.color}"></span>
                 <span>聴く</span>
                 <span class="text-vermilion">→</span>
@@ -2008,8 +2169,8 @@
 
           <!-- 右：操作ボタン群 -->
           <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
-            <button type="button" onclick="openEvalModal('${safeId}', event)" title="印象評価を記録"
-              class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border text-[11px] font-extrabold cursor-pointer ${
+            <button type="button" data-eval-song-id="${escapeHtml(String(song.id))}" onclick="openEvalModal('${safeId}', event)" title="印象評価を記録"
+              class="eval-trigger-btn inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border text-[11px] font-extrabold cursor-pointer ${
                 evalCount > 0
                   ? 'bg-vermilion/10 border-vermilion/30 text-vermilion hover:bg-vermilion/15'
                   : 'bg-paper hover:bg-surfaceSubtle border-hairline text-inkMuted hover:text-ink'
@@ -2404,10 +2565,14 @@
         event.stopPropagation();
       }
       const song = state.songs.find(s => String(s.id) === String(songId));
-      if (!song) return;
+      if (!song) {
+        showToast('曲データが見つかりませんでした');
+        return;
+      }
 
       state.evalSongId = String(song.id);
-      document.getElementById('eval-song-id').value = state.evalSongId;
+      const hiddenIdInput = document.getElementById('eval-song-id');
+      if (hiddenIdInput) hiddenIdInput.value = state.evalSongId;
 
       // メンバー選択肢をセット（前回評価したメンバーを優先選択）
       const memberSelect = document.getElementById('eval-member-select');
@@ -2427,7 +2592,8 @@
       onEvalMemberChange();
       renderEvalMembersList(song);
 
-      document.getElementById('eval-modal').classList.remove('hidden');
+      const modal = document.getElementById('eval-modal');
+      if (modal) modal.classList.remove('hidden');
     }
 
     function renderEvalSongHeader(song) {
@@ -2480,6 +2646,10 @@
               Energy: ${escapeHtml(String(song.energy))}
             </span>
           ` : ''}
+        </div>
+
+        <div class="flex items-center justify-between text-[10px] text-inkMuted pt-0.5">
+          <span>保存先：${state.gasUrl ? 'Googleスプレッドシート（全員と共有）' : 'この端末のブラウザ（ローカル保存）'}</span>
         </div>
       `;
     }
@@ -3312,89 +3482,6 @@ function doPost(e) {
       showToast('メンバー別評価対応版の GASコード（コード.gs）をコピーしました');
     }
 
-    function copyExtendedGasCode() {
-      const code = `function doGet(e) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const sheet = ss.getSheets()[0];
-  const rows = sheet.getDataRange().getValues();
-  const songs = [];
-  for (let i = 1; i < rows.length; i++) {
-    const r = rows[i];
-    if (!r[2] && !r[3]) continue;
-    songs.push({
-      id: String(r[0] || ('row-' + (i + 1))),
-      rowIndex: i + 1,
-      date: r[1] ? Utilities.formatDate(new Date(r[1]), 'Asia/Tokyo', 'yyyy-MM-dd') : '',
-      member: String(r[2] || ''),
-      title: String(r[3] || ''),
-      artist: String(r[4] || ''),
-      url: String(r[5] || ''),
-      comment: String(r[6] || ''),
-      artwork: String(r[7] || ''),
-      academicTerm: String(r[8] || ''),
-      tags: String(r[9] || ''),
-      valence: r[10] || 3,
-      arousal: r[11] || 3,
-      bpm: r[12] || '',
-      musicalKey: String(r[13] || ''),
-      energy: r[14] !== undefined ? r[14] : ''
-    });
-  }
-  const props = PropertiesService.getScriptProperties();
-  const membersJson = props.getProperty('ZEMI_MEMBERS');
-  const members = membersJson ? JSON.parse(membersJson) : null;
-  return ContentService.createTextOutput(JSON.stringify({ songs: songs.reverse(), members: members }))
-    .setMimeType(ContentService.MimeType.JSON);
-}
-
-function doPost(e) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const sheet = ss.getSheets()[0];
-  const payload = JSON.parse(e.postData.contents);
-  const action = payload.action;
-
-  if (action === 'saveMembers' && Array.isArray(payload.members)) {
-    PropertiesService.getScriptProperties().setProperty('ZEMI_MEMBERS', JSON.stringify(payload.members));
-    return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
-  }
-
-  if (action === 'create') {
-    sheet.appendRow([
-      payload.id || '', payload.date || '', payload.member || '', payload.title || '',
-      payload.artist || '', payload.url || '', payload.comment || '', payload.artwork || '',
-      payload.academicTerm || '', payload.tags || '', payload.valence || 3, payload.arousal || 3,
-      payload.bpm || '', payload.musicalKey || '', payload.energy !== undefined ? payload.energy : ''
-    ]);
-  } else if (action === 'update' || action === 'delete') {
-    const rows = sheet.getDataRange().getValues();
-    for (let i = 1; i < rows.length; i++) {
-      if (String(rows[i][0]) === String(payload.id)) {
-        if (action === 'delete') {
-          sheet.deleteRow(i + 1);
-        } else {
-          sheet.getRange(i + 1, 2, 1, 14).setValues([[
-            payload.date || rows[i][1], payload.member || '', payload.title || '',
-            payload.artist || '', payload.url || '', payload.comment || '', payload.artwork || '',
-            payload.academicTerm || '', payload.tags || '', payload.valence || 3, payload.arousal || 3,
-            payload.bpm || '', payload.musicalKey || '', payload.energy !== undefined ? payload.energy : ''
-          ]]);
-        }
-        break;
-      }
-    }
-  }
-  return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
-}`;
-
-      const temp = document.createElement('textarea');
-      temp.value = code;
-      document.body.appendChild(temp);
-      temp.select();
-      document.execCommand('copy');
-      document.body.removeChild(temp);
-      showToast('研究項目対応版の GASコード（コード.gs）をコピーしました');
-    }
-
     async function saveMembersList() {
       const inputs = document.querySelectorAll('.member-name-input');
       const nextMembers = [];
@@ -3483,6 +3570,17 @@ function doPost(e) {
         wave.style.top = `${e.clientY - rect.top - size / 2}px`;
         btn.appendChild(wave);
         setTimeout(() => wave.remove(), 580);
+      });
+
+      // スマホ・PC問わず「評価」ボタンのクリックを確実に捕捉するイベント委譲
+      document.addEventListener('click', (e) => {
+        const evalBtn = e.target.closest('.eval-trigger-btn');
+        if (evalBtn) {
+          const sid = evalBtn.getAttribute('data-eval-song-id');
+          if (sid) {
+            openEvalModal(sid, e);
+          }
+        }
       });
 
       document.addEventListener('keydown', (e) => {
