@@ -2566,7 +2566,151 @@
     }
 
     function renderEvalSongHeader(song) {
-// ... existing code ... -->
+      const headerEl = document.getElementById('eval-song-header');
+      if (!headerEl) return;
+
+      const artUrl = getSongArtworkUrl(song);
+      const appCfg = APP_CONFIG[state.myApp] || APP_CONFIG.spotify;
+      const playUrl = buildPlaybackUrl(song, state.myApp);
+      const cleanTitle = displayCleanText(song.title);
+      const cleanArtist = displayCleanText(song.artist);
+      const cleanMember = displayCleanText(song.member);
+      const dateLabel = formatShortDate(song.date);
+
+      const syncBadge = state.gasUrl
+        ? `<span class="inline-flex items-center gap-1 text-[10px] font-bold text-forest"><span class="w-1.5 h-1.5 rounded-full bg-forest"></span>スプレッドシートへ保存</span>`
+        : `<span class="inline-flex items-center gap-1 text-[10px] font-bold text-inkMuted"><span class="w-1.5 h-1.5 rounded-full bg-inkMuted"></span>この端末に保存</span>`;
+
+      headerEl.innerHTML = `
+        <div class="flex items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2.5 min-w-0 flex-1">
+            <div class="w-12 h-12 rounded-lg bg-surfaceSubtle border border-hairline overflow-hidden shrink-0 flex items-center justify-center">
+              ${artUrl
+                ? `<img src="${escapeHtml(artUrl)}" alt="" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">`
+                : ''}
+              <div class="${artUrl ? 'hidden' : 'flex'} w-full h-full items-center justify-center bg-ink text-paper">
+                <div class="w-4 h-4 rounded-full bg-vermilion border border-paper"></div>
+              </div>
+            </div>
+            <div class="min-w-0 flex-1 space-y-0.5">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-1.5 py-0.2 rounded bg-surfaceSubtle border border-hairline text-[10px] font-extrabold text-ink">選曲: ${escapeHtml(cleanMember)}</span>
+                ${dateLabel ? `<span class="font-mono text-[10px] text-inkMuted">${escapeHtml(dateLabel)}</span>` : ''}
+                ${song.bpm ? `<span class="font-mono text-[10px] text-inkMuted">· ${escapeHtml(String(song.bpm))}BPM</span>` : ''}
+                ${song.musicalKey ? `<span class="font-mono text-[10px] text-inkMuted">· ${escapeHtml(displayCleanText(song.musicalKey))}</span>` : ''}
+              </div>
+              <p class="text-xs sm:text-sm font-extrabold text-ink truncate">${escapeHtml(cleanTitle)}</p>
+              <p class="text-[11px] text-inkMuted truncate">${escapeHtml(cleanArtist)}</p>
+            </div>
+          </div>
+
+          <a href="${escapeHtml(playUrl)}" target="_blank" rel="noopener noreferrer" role="button"
+            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-surface hover:bg-surfaceSubtle border border-hairline text-[11px] font-extrabold text-ink shrink-0">
+            <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color: ${appCfg.color}"></span>
+            <span>再生</span>
+            <span class="text-vermilion">→</span>
+          </a>
+        </div>
+        <div class="pt-1.5 border-t border-hairline/70 flex items-center justify-between">
+          <span class="text-[10px] text-inkMuted">保存先ステータス</span>
+          ${syncBadge}
+        </div>
+      `;
+    }
+
+    function onEvalMemberChange() {
+      const song = state.songs.find(s => String(s.id) === String(state.evalSongId));
+      const memberSelect = document.getElementById('eval-member-select');
+      const memoInput = document.getElementById('eval-memo-input');
+      const deleteBtn = document.getElementById('eval-delete-my-btn');
+      if (!song || !memberSelect) return;
+
+      const evaluator = memberSelect.value;
+      const evals = Array.isArray(song.evaluations) ? song.evaluations : [];
+      const existing = evals.find(ev => displayCleanText(ev.evaluator) === evaluator);
+
+      if (existing) {
+        state.evalSelectedTags = new Set(Array.isArray(existing.tags) ? existing.tags : []);
+        state.evalValence = Number(existing.valence) || 3;
+        state.evalArousal = Number(existing.arousal) || 3;
+        if (memoInput) memoInput.value = displayCleanText(existing.memo || '');
+        if (deleteBtn) deleteBtn.classList.remove('hidden');
+      } else {
+        state.evalSelectedTags = new Set();
+        state.evalValence = 3;
+        state.evalArousal = 3;
+        if (memoInput) memoInput.value = '';
+        if (deleteBtn) deleteBtn.classList.add('hidden');
+      }
+
+      renderEvalTagsSelector();
+      renderEvalScaleButtons();
+    }
+
+    function renderEvalTagsSelector() {
+      const container = document.getElementById('eval-tags-selector');
+      if (!container) return;
+
+      container.innerHTML = IMPRESSION_TAGS.map((tag) => {
+        const active = state.evalSelectedTags.has(tag);
+        const safeTag = escapeHtml(tag).replace(/'/g, "\\'");
+        return `
+          <button type="button" onclick="toggleEvalTag('${safeTag}')"
+            class="px-2.5 py-1.5 rounded-full text-xs font-extrabold border cursor-pointer ${
+              active
+                ? 'bg-vermilion text-white border-vermilion shadow-2xs'
+                : 'bg-surface hover:bg-surfaceSubtle text-ink border-hairline'
+            }">
+            #${escapeHtml(tag)}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function toggleEvalTag(tag) {
+      if (state.evalSelectedTags.has(tag)) {
+        state.evalSelectedTags.delete(tag);
+      } else {
+        state.evalSelectedTags.add(tag);
+      }
+      renderEvalTagsSelector();
+    }
+
+    function setEvalValence(val) {
+      state.evalValence = Number(val) || 3;
+      renderEvalScaleButtons();
+    }
+
+    function setEvalArousal(val) {
+      state.evalArousal = Number(val) || 3;
+      renderEvalScaleButtons();
+    }
+
+    function renderEvalScaleButtons() {
+      const valLabel = document.getElementById('eval-valence-label');
+      const valContainer = document.getElementById('eval-valence-buttons');
+      const aroLabel = document.getElementById('eval-arousal-label');
+      const aroContainer = document.getElementById('eval-arousal-buttons');
+
+      if (valLabel) valLabel.textContent = `${state.evalValence} / 5`;
+      if (aroLabel) aroLabel.textContent = `${state.evalArousal} / 5`;
+
+      if (valContainer) {
+        valContainer.innerHTML = [1, 2, 3, 4, 5].map((n) => {
+          const active = state.evalValence === n;
+          return `
+            <button type="button" onclick="setEvalValence(${n})"
+              class="py-2 rounded-lg font-mono text-xs sm:text-sm font-extrabold border cursor-pointer ${
+                active
+                  ? 'bg-ink text-paper border-ink'
+                  : 'bg-paper hover:bg-surfaceSubtle text-ink border-hairline'
+              }">
+              ${n}
+            </button>
+          `;
+        }).join('');
+      }
+
       if (aroContainer) {
         aroContainer.innerHTML = [1, 2, 3, 4, 5].map((n) => {
           const active = state.evalArousal === n;
