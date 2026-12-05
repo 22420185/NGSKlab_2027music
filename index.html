@@ -350,17 +350,6 @@
   <!-- ==================== 2. メインコンテンツ ==================== -->
   <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 pt-5 pb-14 space-y-6">
 
-    <!-- スプレッドシート未接続時の案内バナー（接続済み時は自動非表示） -->
-    <div id="local-mode-banner" class="hidden bg-vermilion/10 border border-vermilion/30 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2.5">
-      <p class="text-xs font-bold text-ink leading-snug">
-        現在この端末のみに保存される状態です（スプレッドシート未接続）
-      </p>
-      <button type="button" onclick="openSettingsModal(true)"
-        class="px-2.5 py-1.5 rounded-lg bg-vermilion text-white text-[11px] font-extrabold whitespace-nowrap shrink-0 cursor-pointer">
-        接続する
-      </button>
-    </div>
-
     <!-- 今日の一曲（ランダムルーレット） -->
     <section class="bg-surface border border-hairline rounded-2xl p-4 sm:p-5">
       <div class="flex items-center justify-between gap-3 mb-3.5">
@@ -565,30 +554,10 @@
               class="w-full rounded-lg border border-hairline bg-paper px-3.5 py-2.5 text-base sm:text-sm text-ink resize-none focus:outline-none focus:border-ink"></textarea>
           </div>
 
-          <!-- 音響特徴量（URLから自動取得・手動調整も可） -->
-          <div class="rounded-xl border border-hairline bg-paper p-3 space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-extrabold text-ink">音響特徴量（URLから自動取得・任意）</span>
-              <span id="audio-feature-status" class="font-mono text-[10px] font-bold text-forest"></span>
-            </div>
-            <div class="grid grid-cols-3 gap-2">
-              <div>
-                <label for="single-bpm-input" class="block text-[10px] font-bold text-inkMuted mb-1">BPM（テンポ）</label>
-                <input id="single-bpm-input" type="number" min="40" max="260" placeholder="自動取得"
-                  class="w-full rounded-lg border border-hairline bg-surface px-2.5 py-1.5 font-mono text-xs text-ink focus:outline-none focus:border-ink">
-              </div>
-              <div>
-                <label for="single-key-input" class="block text-[10px] font-bold text-inkMuted mb-1">キー（調）</label>
-                <input id="single-key-input" type="text" placeholder="自動取得"
-                  class="w-full rounded-lg border border-hairline bg-surface px-2.5 py-1.5 font-mono text-xs text-ink focus:outline-none focus:border-ink">
-              </div>
-              <div>
-                <label for="single-energy-input" class="block text-[10px] font-bold text-inkMuted mb-1">Energy (0-100)</label>
-                <input id="single-energy-input" type="number" min="0" max="100" placeholder="自動取得"
-                  class="w-full rounded-lg border border-hairline bg-surface px-2.5 py-1.5 font-mono text-xs text-ink focus:outline-none focus:border-ink">
-              </div>
-            </div>
-          </div>
+          <!-- 音響特徴量はURLから自動取得して裏側で研究データとして保持 -->
+          <input id="single-bpm-input" type="hidden" value="">
+          <input id="single-key-input" type="hidden" value="">
+          <input id="single-energy-input" type="hidden" value="">
 
           <div class="pt-2 flex items-center justify-between gap-2">
             <button id="delete-song-btn" type="button" onclick="deleteCurrentSong()"
@@ -885,7 +854,7 @@
       </div>
       <div class="px-5 sm:px-6 py-3.5 border-b border-hairline flex items-center justify-between shrink-0">
         <div>
-          <h3 class="text-base sm:text-lg font-extrabold tracking-tight text-ink">印象評価・研究記録</h3>
+          <h3 class="text-base sm:text-lg font-extrabold tracking-tight text-ink">印象評価</h3>
           <p class="text-xs text-inkMuted">聴きながら自分の名前を選んでポチポチ記録できます</p>
         </div>
         <button type="button" onclick="closeModal('eval-modal')" title="閉じる" class="p-2 rounded-lg hover:bg-surfaceSubtle text-inkMuted hover:text-ink cursor-pointer">
@@ -1376,14 +1345,11 @@
 
     function updateGasConnectionUI() {
       const input = document.getElementById('gas-url-input');
-      const banner = document.getElementById('local-mode-banner');
       if (input) input.value = state.gasUrl || '';
       if (state.gasUrl) {
         setSyncStatus('connected', 'スプレッドシート連携中');
-        if (banner) banner.classList.add('hidden');
       } else {
-        setSyncStatus('local', 'ローカル保存モード');
-        if (banner) banner.classList.remove('hidden');
+        setSyncStatus('local', 'ローカル保存モード（この端末のみ）');
       }
     }
 
@@ -2072,13 +2038,6 @@
                   ${escapeHtml(cleanComment)}
                 </p>
               ` : ''}
-
-              ${(song.bpm || song.musicalKey) ? `
-                <div class="flex flex-wrap items-center gap-1 pt-0.5">
-                  ${song.bpm ? `<span class="px-1.5 py-0.5 rounded bg-surfaceSubtle font-mono text-[10px] font-bold text-inkMuted">${escapeHtml(String(song.bpm))}BPM</span>` : ''}
-                  ${song.musicalKey ? `<span class="px-1.5 py-0.5 rounded bg-surfaceSubtle font-mono text-[10px] font-bold text-inkMuted">${escapeHtml(displayCleanText(song.musicalKey))}</span>` : ''}
-                </div>
-              ` : ''}
             </div>
 
             <!-- カード下部：評価ボタン & 再生リンク -->
@@ -2131,8 +2090,6 @@
                   ${escapeHtml(cleanMember)}
                 </span>
                 ${dateLabel ? `<span class="font-mono text-[10px] text-inkMuted shrink-0">${escapeHtml(dateLabel)}</span>` : ''}
-                ${song.bpm ? `<span class="hidden sm:inline font-mono text-[10px] text-inkMuted shrink-0">· ${escapeHtml(String(song.bpm))}BPM</span>` : ''}
-                ${song.musicalKey ? `<span class="hidden sm:inline font-mono text-[10px] text-inkMuted shrink-0">· ${escapeHtml(displayCleanText(song.musicalKey))}</span>` : ''}
               </div>
               <p class="text-xs sm:text-sm font-extrabold text-ink truncate">
                 ${escapeHtml(cleanTitle)}
@@ -2244,7 +2201,6 @@
       document.getElementById('single-artist-input').value = '';
       document.getElementById('single-comment-input').value = '';
       document.getElementById('autofetch-status').textContent = '';
-      document.getElementById('audio-feature-status').textContent = '';
       document.getElementById('single-bpm-input').value = '';
       document.getElementById('single-key-input').value = '';
       document.getElementById('single-energy-input').value = '';
@@ -2277,7 +2233,6 @@
       document.getElementById('single-artist-input').value = displayCleanText(song.artist);
       document.getElementById('single-comment-input').value = displayCleanText(song.comment);
       document.getElementById('autofetch-status').textContent = '';
-      document.getElementById('audio-feature-status').textContent = '';
       document.getElementById('single-bpm-input').value = song.bpm ? String(song.bpm) : '';
       document.getElementById('single-key-input').value = displayCleanText(song.musicalKey || '');
       document.getElementById('single-energy-input').value = (song.energy !== undefined && song.energy !== '') ? String(song.energy) : '';
@@ -2577,10 +2532,6 @@
       const cleanMember = displayCleanText(song.member);
       const dateLabel = formatShortDate(song.date);
 
-      const syncBadge = state.gasUrl
-        ? `<span class="inline-flex items-center gap-1 text-[10px] font-bold text-forest"><span class="w-1.5 h-1.5 rounded-full bg-forest"></span>スプレッドシートへ保存</span>`
-        : `<span class="inline-flex items-center gap-1 text-[10px] font-bold text-inkMuted"><span class="w-1.5 h-1.5 rounded-full bg-inkMuted"></span>この端末に保存</span>`;
-
       headerEl.innerHTML = `
         <div class="flex items-center justify-between gap-2.5">
           <div class="flex items-center gap-2.5 min-w-0 flex-1">
@@ -2596,8 +2547,6 @@
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="px-1.5 py-0.2 rounded bg-surfaceSubtle border border-hairline text-[10px] font-extrabold text-ink">選曲: ${escapeHtml(cleanMember)}</span>
                 ${dateLabel ? `<span class="font-mono text-[10px] text-inkMuted">${escapeHtml(dateLabel)}</span>` : ''}
-                ${song.bpm ? `<span class="font-mono text-[10px] text-inkMuted">· ${escapeHtml(String(song.bpm))}BPM</span>` : ''}
-                ${song.musicalKey ? `<span class="font-mono text-[10px] text-inkMuted">· ${escapeHtml(displayCleanText(song.musicalKey))}</span>` : ''}
               </div>
               <p class="text-xs sm:text-sm font-extrabold text-ink truncate">${escapeHtml(cleanTitle)}</p>
               <p class="text-[11px] text-inkMuted truncate">${escapeHtml(cleanArtist)}</p>
@@ -2610,10 +2559,6 @@
             <span>再生</span>
             <span class="text-vermilion">→</span>
           </a>
-        </div>
-        <div class="pt-1.5 border-t border-hairline/70 flex items-center justify-between">
-          <span class="text-[10px] text-inkMuted">保存先ステータス</span>
-          ${syncBadge}
         </div>
       `;
     }
@@ -2917,7 +2862,6 @@
     async function autoFillFromUrlInput() {
       const urlInput = document.getElementById('single-url-input');
       const statusEl = document.getElementById('autofetch-status');
-      const audioStatusEl = document.getElementById('audio-feature-status');
       if (!urlInput) return;
 
       const extracted = extractFirstHttpUrl(urlInput.value);
@@ -2926,8 +2870,7 @@
         return;
       }
       urlInput.value = extracted;
-      if (statusEl) statusEl.textContent = '曲情報・BPM・キーを取得中...';
-      if (audioStatusEl) audioStatusEl.textContent = '';
+      if (statusEl) statusEl.textContent = '曲情報を取得中...';
 
       const titleInput = document.getElementById('single-title-input');
       const artistInput = document.getElementById('single-artist-input');
@@ -2954,10 +2897,7 @@
               artistInput.value = String(data.author_name).replace(/\s*-\s*Topic$/i, '').trim();
             }
           }
-          const gotAudio = await fetchAudioFeaturesByQuery(titleInput?.value, artistInput?.value);
-          if (gotAudio && audioStatusEl) {
-            audioStatusEl.textContent = 'BPM・キーを自動取得しました';
-          }
+          await fetchAudioFeaturesByQuery(titleInput?.value, artistInput?.value);
           if (statusEl) statusEl.textContent = 'YouTube情報を取得しました';
           return;
         }
@@ -3000,9 +2940,6 @@
           if (!gotAudio) {
             gotAudio = await fetchAudioFeaturesByQuery(titleInput?.value, artistInput?.value);
           }
-          if (gotAudio && audioStatusEl) {
-            audioStatusEl.textContent = 'BPM・キーを自動取得しました';
-          }
           if (statusEl) statusEl.textContent = 'Spotify情報を取得しました';
           return;
         }
@@ -3025,9 +2962,6 @@
                 if (!gotAudio) {
                   gotAudio = await fetchAudioFeaturesByQuery(titleInput?.value, artistInput?.value);
                 }
-                if (gotAudio && audioStatusEl) {
-                  audioStatusEl.textContent = 'BPM・キーを自動取得しました';
-                }
                 if (statusEl) statusEl.textContent = 'Apple Music情報を取得しました';
                 return;
               }
@@ -3042,10 +2976,7 @@
           if (data.title && titleInput && !titleInput.value.trim()) titleInput.value = String(data.title).trim();
           if (data.author_name && artistInput && !artistInput.value.trim()) artistInput.value = String(data.author_name).trim();
           if (data.thumbnail_url && artworkInput) artworkInput.value = data.thumbnail_url;
-          const gotAudio = await fetchAudioFeaturesByQuery(titleInput?.value, artistInput?.value);
-          if (gotAudio && audioStatusEl) {
-            audioStatusEl.textContent = 'BPM・キーを自動取得しました';
-          }
+          await fetchAudioFeaturesByQuery(titleInput?.value, artistInput?.value);
           if (statusEl) statusEl.textContent = '曲情報を取得しました';
           return;
         }
