@@ -392,14 +392,14 @@
         </div>
 
         <!-- 右：開催回セレクト & 並べ替え & 表示切替 & プレイリスト出力 & 検索 -->
-        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 w-full sm:w-auto justify-end">
-          <!-- 開催回（水曜基準）ドロップダウン -->
-          <div class="flex items-center bg-surface border border-hairline rounded-lg px-2.5 py-1.5 shadow-2xs flex-1 sm:flex-initial min-w-0">
-            <svg class="w-3.5 h-3.5 text-vermilion mr-1.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 w-full sm:w-auto justify-between sm:justify-end">
+          <!-- 開催回（水曜基準）ドロップダウン：スマホでは横幅いっぱいで確実にタップ可能に -->
+          <div class="flex items-center bg-surface border border-hairline rounded-lg px-3 py-2 sm:py-1.5 shadow-2xs w-full sm:w-auto sm:min-w-[155px]">
+            <svg class="w-4 h-4 sm:w-3.5 sm:h-3.5 text-vermilion mr-2 sm:mr-1.5 shrink-0 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
             </svg>
-            <select id="week-filter-select"
-              class="bg-transparent text-xs sm:text-sm font-bold text-ink focus:outline-none cursor-pointer w-full sm:w-auto truncate">
+            <select id="week-filter-select" aria-label="開催回を選択"
+              class="bg-transparent text-sm font-bold text-ink focus:outline-none cursor-pointer w-full">
               <option value="all">すべての回</option>
             </select>
           </div>
@@ -435,15 +435,6 @@
               <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 12h16.5m-16.5 3.75h16.5M3.75 19.5h16.5M5.625 4.5h12.75a1.875 1.875 0 010 3.75H5.625a1.875 1.875 0 010-3.75z" />
             </svg>
             <span>プレイリスト出力</span>
-          </button>
-
-          <!-- 研究用CSVダウンロードボタン -->
-          <button onclick="exportResearchCsv()" title="研究分析用CSVをダウンロード"
-            class="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-lg bg-surface hover:bg-surfaceSubtle border border-hairline text-ink text-xs font-bold cursor-pointer shrink-0">
-            <svg class="w-3.5 h-3.5 text-forest" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
-            </svg>
-            <span class="hidden sm:inline">CSV</span>
           </button>
 
           <!-- 検索アイコンボタン -->
@@ -1787,14 +1778,6 @@
       const container = document.getElementById('filter-pills-container');
       if (!container) return;
 
-      const counts = new Map();
-      for (const s of state.songs) {
-        if (state.weekFilter !== 'all' && getSeminarWednesdayIso(s.date) !== state.weekFilter) continue;
-        const m = displayCleanText(s.member);
-        counts.set(m, (counts.get(m) || 0) + 1);
-      }
-
-      const totalCount = Array.from(counts.values()).reduce((a, b) => a + b, 0);
       const allActive = state.filterMode === 'all';
 
       const pills = [
@@ -1804,10 +1787,9 @@
               ? 'bg-ink text-paper border-ink'
               : 'bg-surface hover:bg-surfaceSubtle text-inkMuted border-hairline'
           }">
-          全員 <span class="font-mono text-[10px] opacity-80">${totalCount}</span>
+          全員
         </button>`,
         ...state.members.map((member) => {
-          const cnt = counts.get(member) || 0;
           const active = state.filterMode === member;
           const safeMember = escapeHtml(member).replace(/'/g, "\\'");
           return `
@@ -1817,7 +1799,7 @@
                   ? 'bg-vermilion text-white border-vermilion'
                   : 'bg-surface hover:bg-surfaceSubtle text-ink border-hairline'
               }">
-              ${escapeHtml(member)} <span class="font-mono text-[10px] opacity-75">${cnt}</span>
+              ${escapeHtml(member)}
             </button>
           `;
         })
