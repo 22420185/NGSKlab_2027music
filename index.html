@@ -968,17 +968,6 @@
             </button>
           </div>
         </div>
-
-        <!-- みんなの評価一覧 -->
-        <div class="space-y-2">
-          <div class="flex items-center justify-between">
-            <h4 class="text-xs font-extrabold text-ink">みんなの評価一覧</h4>
-            <span id="eval-list-count" class="font-mono text-[11px] font-bold text-inkMuted">0件</span>
-          </div>
-          <div id="eval-members-list" class="space-y-2">
-            <!-- JSで描画 -->
-          </div>
-        </div>
       </div>
     </div>
   </div>
@@ -2029,13 +2018,6 @@
       const cleanComment = displayCleanText(song.comment);
       const dateLabel = formatShortDate(song.date);
       const safeId = escapeHtml(String(song.id)).replace(/'/g, "\\'");
-      const evals = Array.isArray(song.evaluations) ? song.evaluations : [];
-      const evalCount = evals.length;
-
-      // 全評価者から集まった印象タグ（重複除去して最大3個表示）
-      const aggregatedTags = Array.from(new Set(
-        evals.flatMap(ev => Array.isArray(ev.tags) ? ev.tags : [])
-      )).slice(0, 3);
 
       return `
         <article style="--stagger: ${Math.min(staggerIdx, 18)}"
@@ -2091,9 +2073,8 @@
                 </p>
               ` : ''}
 
-              ${(aggregatedTags.length > 0 || song.bpm || song.musicalKey) ? `
+              ${(song.bpm || song.musicalKey) ? `
                 <div class="flex flex-wrap items-center gap-1 pt-0.5">
-                  ${aggregatedTags.map(t => `<span class="px-1.5 py-0.5 rounded bg-surfaceSubtle text-[10px] font-bold text-inkMuted">#${escapeHtml(t)}</span>`).join('')}
                   ${song.bpm ? `<span class="px-1.5 py-0.5 rounded bg-surfaceSubtle font-mono text-[10px] font-bold text-inkMuted">${escapeHtml(String(song.bpm))}BPM</span>` : ''}
                   ${song.musicalKey ? `<span class="px-1.5 py-0.5 rounded bg-surfaceSubtle font-mono text-[10px] font-bold text-inkMuted">${escapeHtml(displayCleanText(song.musicalKey))}</span>` : ''}
                 </div>
@@ -2103,13 +2084,8 @@
             <!-- カード下部：評価ボタン & 再生リンク -->
             <div class="pt-2 border-t border-hairline/70 flex items-center justify-between gap-1.5 min-w-0">
               <button type="button" data-eval-song-id="${escapeHtml(String(song.id))}" onclick="openEvalModal('${safeId}', event)" title="聴きながら印象評価を記録"
-                class="eval-trigger-btn inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-[11px] font-extrabold cursor-pointer shrink-0 ${
-                  evalCount > 0
-                    ? 'bg-vermilion/10 border-vermilion/30 text-vermilion hover:bg-vermilion/15'
-                    : 'bg-paper hover:bg-surfaceSubtle border-hairline text-inkMuted hover:text-ink'
-                }">
+                class="eval-trigger-btn inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border bg-paper hover:bg-surfaceSubtle border-hairline text-inkMuted hover:text-ink text-[11px] font-extrabold cursor-pointer shrink-0">
                 <span>評価</span>
-                ${evalCount > 0 ? `<span class="font-mono text-[10px] font-bold">${evalCount}</span>` : ''}
               </button>
 
               <a href="${escapeHtml(playUrl)}" target="_blank" rel="noopener noreferrer" role="button"
@@ -2134,7 +2110,6 @@
       const cleanComment = displayCleanText(song.comment);
       const dateLabel = formatShortDate(song.date);
       const safeId = escapeHtml(String(song.id)).replace(/'/g, "\\'");
-      const evalCount = Array.isArray(song.evaluations) ? song.evaluations.length : 0;
 
       return `
         <div style="--stagger: ${Math.min(staggerIdx, 24)}"
@@ -2170,13 +2145,8 @@
           <!-- 右：操作ボタン群 -->
           <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
             <button type="button" data-eval-song-id="${escapeHtml(String(song.id))}" onclick="openEvalModal('${safeId}', event)" title="印象評価を記録"
-              class="eval-trigger-btn inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border text-[11px] font-extrabold cursor-pointer ${
-                evalCount > 0
-                  ? 'bg-vermilion/10 border-vermilion/30 text-vermilion hover:bg-vermilion/15'
-                  : 'bg-paper hover:bg-surfaceSubtle border-hairline text-inkMuted hover:text-ink'
-              }">
+              class="eval-trigger-btn inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border bg-paper hover:bg-surfaceSubtle border-hairline text-inkMuted hover:text-ink text-[11px] font-extrabold cursor-pointer">
               <span>評価</span>
-              ${evalCount > 0 ? `<span class="font-mono text-[10px] font-bold">${evalCount}</span>` : ''}
             </button>
             <a href="${escapeHtml(playUrl)}" target="_blank" rel="noopener noreferrer" role="button"
               class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-paper hover:bg-surfaceSubtle border border-hairline text-[11px] font-extrabold text-ink">
@@ -2590,166 +2560,13 @@
 
       renderEvalSongHeader(song);
       onEvalMemberChange();
-      renderEvalMembersList(song);
 
       const modal = document.getElementById('eval-modal');
       if (modal) modal.classList.remove('hidden');
     }
 
     function renderEvalSongHeader(song) {
-      const headerEl = document.getElementById('eval-song-header');
-      if (!headerEl) return;
-
-      const artUrl = getSongArtworkUrl(song);
-      const appCfg = APP_CONFIG[state.myApp] || APP_CONFIG.spotify;
-      const playUrl = buildPlaybackUrl(song, state.myApp);
-      const cleanTitle = displayCleanText(song.title);
-      const cleanArtist = displayCleanText(song.artist);
-      const cleanMember = displayCleanText(song.member);
-
-      headerEl.innerHTML = `
-        <div class="flex items-center justify-between gap-2.5">
-          <div class="flex items-center gap-2.5 min-w-0 flex-1">
-            <div class="w-12 h-12 rounded-lg bg-surfaceSubtle border border-hairline overflow-hidden shrink-0 flex items-center justify-center">
-              ${artUrl
-                ? `<img src="${escapeHtml(artUrl)}" alt="" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">`
-                : ''}
-              <div class="${artUrl ? 'hidden' : 'flex'} w-full h-full items-center justify-center bg-ink text-paper">
-                <div class="w-4 h-4 rounded-full bg-vermilion border border-paper"></div>
-              </div>
-            </div>
-            <div class="min-w-0 flex-1">
-              <p class="text-[10px] font-bold text-inkMuted truncate">選曲：${escapeHtml(cleanMember)}</p>
-              <p class="text-xs sm:text-sm font-extrabold text-ink truncate">${escapeHtml(cleanTitle)}</p>
-              <p class="text-[11px] font-medium text-inkMuted truncate">${escapeHtml(cleanArtist)}</p>
-            </div>
-          </div>
-
-          <a href="${escapeHtml(playUrl)}" target="_blank" rel="noopener noreferrer" role="button"
-            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-surface hover:bg-surfaceSubtle border border-hairline text-xs font-extrabold text-ink shrink-0">
-            <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color: ${appCfg.color}"></span>
-            <span>聴く</span>
-            <span class="text-vermilion">→</span>
-          </a>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-hairline/70 text-[11px]">
-          <span class="font-bold text-inkMuted">音響特徴量:</span>
-          <span class="font-mono font-bold px-2 py-0.5 rounded bg-surface border border-hairline text-ink">
-            BPM: ${song.bpm ? escapeHtml(String(song.bpm)) : '未取得'}
-          </span>
-          <span class="font-mono font-bold px-2 py-0.5 rounded bg-surface border border-hairline text-ink">
-            Key: ${song.musicalKey ? escapeHtml(displayCleanText(song.musicalKey)) : '未取得'}
-          </span>
-          ${song.energy !== '' && song.energy !== undefined ? `
-            <span class="font-mono font-bold px-2 py-0.5 rounded bg-surface border border-hairline text-ink">
-              Energy: ${escapeHtml(String(song.energy))}
-            </span>
-          ` : ''}
-        </div>
-
-        <div class="flex items-center justify-between text-[10px] text-inkMuted pt-0.5">
-          <span>保存先：${state.gasUrl ? 'Googleスプレッドシート（全員と共有）' : 'この端末のブラウザ（ローカル保存）'}</span>
-        </div>
-      `;
-    }
-
-    function onEvalMemberChange() {
-      const song = state.songs.find(s => String(s.id) === String(state.evalSongId));
-      const memberSelect = document.getElementById('eval-member-select');
-      const memoInput = document.getElementById('eval-memo-input');
-      const deleteMyBtn = document.getElementById('eval-delete-my-btn');
-      if (!song || !memberSelect) return;
-
-      const evaluator = memberSelect.value;
-      try {
-        localStorage.setItem(STORAGE_KEYS.LAST_EVALUATOR, evaluator);
-      } catch (e) {}
-
-      const evals = Array.isArray(song.evaluations) ? song.evaluations : [];
-      const existing = evals.find(ev => displayCleanText(ev.evaluator) === evaluator);
-
-      if (existing) {
-        state.evalSelectedTags = new Set(Array.isArray(existing.tags) ? existing.tags : []);
-        state.evalValence = Number(existing.valence) || 3;
-        state.evalArousal = Number(existing.arousal) || 3;
-        if (memoInput) memoInput.value = displayCleanText(existing.memo || '');
-        if (deleteMyBtn) deleteMyBtn.classList.remove('hidden');
-      } else {
-        state.evalSelectedTags = new Set();
-        state.evalValence = 3;
-        state.evalArousal = 3;
-        if (memoInput) memoInput.value = '';
-        if (deleteMyBtn) deleteMyBtn.classList.add('hidden');
-      }
-
-      renderEvalTagChips();
-      renderEvalScaleButtons();
-    }
-
-    function renderEvalTagChips() {
-      const container = document.getElementById('eval-tags-selector');
-      if (!container) return;
-      container.innerHTML = IMPRESSION_TAGS.map((tag) => {
-        const selected = state.evalSelectedTags.has(tag);
-        const safeTag = escapeHtml(tag).replace(/'/g, "\\'");
-        return `
-          <button type="button" onclick="toggleEvalTag('${safeTag}')"
-            class="px-3 py-1.5 rounded-full text-xs font-bold border cursor-pointer ${
-              selected
-                ? 'bg-vermilion text-white border-vermilion shadow-2xs'
-                : 'bg-surface hover:bg-surfaceSubtle text-ink border-hairline'
-            }">
-            #${escapeHtml(tag)}
-          </button>
-        `;
-      }).join('');
-    }
-
-    function toggleEvalTag(tag) {
-      if (state.evalSelectedTags.has(tag)) {
-        state.evalSelectedTags.delete(tag);
-      } else {
-        state.evalSelectedTags.add(tag);
-      }
-      renderEvalTagChips();
-    }
-
-    function setEvalValence(val) {
-      state.evalValence = Number(val) || 3;
-      renderEvalScaleButtons();
-    }
-
-    function setEvalArousal(val) {
-      state.evalArousal = Number(val) || 3;
-      renderEvalScaleButtons();
-    }
-
-    function renderEvalScaleButtons() {
-      const valContainer = document.getElementById('eval-valence-buttons');
-      const aroContainer = document.getElementById('eval-arousal-buttons');
-      const valLabel = document.getElementById('eval-valence-label');
-      const aroLabel = document.getElementById('eval-arousal-label');
-
-      if (valLabel) valLabel.textContent = `${state.evalValence} / 5`;
-      if (aroLabel) aroLabel.textContent = `${state.evalArousal} / 5`;
-
-      if (valContainer) {
-        valContainer.innerHTML = [1, 2, 3, 4, 5].map((n) => {
-          const active = state.evalValence === n;
-          return `
-            <button type="button" onclick="setEvalValence(${n})"
-              class="py-2 rounded-lg font-mono text-xs sm:text-sm font-extrabold border cursor-pointer ${
-                active
-                  ? 'bg-ink text-paper border-ink'
-                  : 'bg-paper hover:bg-surfaceSubtle text-ink border-hairline'
-              }">
-              ${n}
-            </button>
-          `;
-        }).join('');
-      }
-
+// ... existing code ... -->
       if (aroContainer) {
         aroContainer.innerHTML = [1, 2, 3, 4, 5].map((n) => {
           const active = state.evalArousal === n;
@@ -2765,45 +2582,6 @@
           `;
         }).join('');
       }
-    }
-
-    function renderEvalMembersList(song) {
-      const listEl = document.getElementById('eval-members-list');
-      const countEl = document.getElementById('eval-list-count');
-      if (!listEl) return;
-
-      const evals = Array.isArray(song.evaluations) ? song.evaluations : [];
-      if (countEl) countEl.textContent = `${evals.length}件`;
-
-      if (evals.length === 0) {
-        listEl.innerHTML = `
-          <div class="rounded-xl border border-hairline bg-paper p-4 text-center text-xs text-inkMuted">
-            まだ印象評価は記録されていません。上のフォームから最初の評価を残しましょう！
-          </div>
-        `;
-        return;
-      }
-
-      listEl.innerHTML = evals.map((ev) => {
-        const tags = Array.isArray(ev.tags) ? ev.tags : [];
-        const memo = displayCleanText(ev.memo || '');
-        return `
-          <div class="rounded-xl border border-hairline bg-paper p-3 space-y-1.5">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-extrabold text-ink">${escapeHtml(displayCleanText(ev.evaluator))}</span>
-              <span class="font-mono text-[11px] font-bold text-inkMuted">
-                Valence ${escapeHtml(String(ev.valence || 3))}/5 · Arousal ${escapeHtml(String(ev.arousal || 3))}/5
-              </span>
-            </div>
-            ${tags.length > 0 ? `
-              <div class="flex flex-wrap gap-1">
-                ${tags.map(t => `<span class="px-2 py-0.5 rounded-full bg-surface border border-hairline text-[10px] font-bold text-ink">#${escapeHtml(t)}</span>`).join('')}
-              </div>
-            ` : ''}
-            ${memo ? `<p class="text-xs text-inkMuted leading-relaxed">${escapeHtml(memo)}</p>` : ''}
-          </div>
-        `;
-      }).join('');
     }
 
     async function submitSongEvaluation() {
@@ -2846,7 +2624,6 @@
       state.songs[songIdx] = updatedSong;
       saveSongsToLocal();
 
-      renderEvalMembersList(updatedSong);
       document.getElementById('eval-delete-my-btn')?.classList.remove('hidden');
       renderSongsGrid();
       showToast(`${evaluator}の評価を保存しました`);
@@ -2881,7 +2658,6 @@
       saveSongsToLocal();
 
       onEvalMemberChange();
-      renderEvalMembersList(updatedSong);
       renderSongsGrid();
       showToast(`${evaluator}の評価を削除しました`);
 
