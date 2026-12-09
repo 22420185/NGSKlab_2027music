@@ -277,27 +277,44 @@
     html.a11y-high-contrast .border-hairline {
       border-color: #B9B4A8 !important;
     }
+
+    /* ジャケット上のUI（背景画像の明度に応じて自動で白字/黒字を切り替え） */
+    .cover-ui-pill,
+    .cover-ui-btn {
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+    }
+    [data-cover-tone="light"] .cover-ui-pill,
+    [data-cover-tone="light"] .cover-ui-btn {
+      background-color: rgba(253, 252, 249, 0.84);
+      color: #161615;
+      border-color: rgba(22, 22, 21, 0.14);
+    }
+    [data-cover-tone="light"] .cover-ui-btn:hover {
+      background-color: rgba(255, 255, 255, 0.96);
+    }
+    [data-cover-tone="dark"] .cover-ui-pill,
+    [data-cover-tone="dark"] .cover-ui-btn {
+      background-color: rgba(22, 22, 21, 0.62);
+      color: #FFFFFF;
+      border-color: rgba(255, 255, 255, 0.26);
+    }
+    [data-cover-tone="dark"] .cover-ui-btn:hover {
+      background-color: rgba(22, 22, 21, 0.82);
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-vermilion/15 selection:text-ink">
 
-  <!-- ==================== 1. トップナビゲーション ==================== -->
-  <header class="sticky top-0 z-30 bg-paper/92 backdrop-blur-md border-b border-hairline">
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-2.5 sm:py-0 sm:h-16 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3">
-
-      <!-- 上段（スマホ）/ 左側（PC）：レコードエンブレム＆タイトル -->
-      <div class="flex items-center justify-between sm:justify-start gap-2.5 min-w-0">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-ink flex items-center justify-center shrink-0 shadow-xs">
-            <div class="w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full bg-vermilion border-2 border-paper"></div>
-          </div>
-          <div class="flex items-baseline gap-2 min-w-0">
-            <h1 class="text-base sm:text-xl font-extrabold tracking-tight text-ink whitespace-nowrap">Zemi Tune</h1>
-          </div>
-        </div>
-
-        <!-- スマホ時のみ上段右側に設定ボタンを配置 -->
+        <!-- スマホ時のみ上段右側に更新・設定ボタンを配置 -->
         <div class="flex sm:hidden items-center gap-1.5 shrink-0">
+          <button type="button" onclick="handleManualRefresh()" title="最新データに更新"
+            class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-surface hover:bg-surfaceSubtle border border-hairline text-ink cursor-pointer">
+            <svg class="refresh-sync-icon w-4 h-4 text-inkMuted" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+            </svg>
+          </button>
           <button onclick="openSettingsModal()" title="設定"
             class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-surface hover:bg-surfaceSubtle border border-hairline text-ink cursor-pointer">
             <svg class="w-4 h-4 text-inkMuted" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -308,7 +325,7 @@
         </div>
       </div>
 
-      <!-- 下段（スマホ）/ 右側（PC）：自分のアプリ切り替え & 設定 & 曲を追加 -->
+      <!-- 下段（スマホ）/ 右側（PC）：自分のアプリ切り替え & 更新 & 設定 & 曲を追加 -->
       <div class="flex items-center justify-between sm:justify-end gap-2">
         <!-- 自分の音楽アプリセレクター -->
         <div class="flex items-center bg-surface border border-hairline rounded-lg px-2.5 py-1.5 shadow-2xs flex-1 sm:flex-initial min-w-0">
@@ -324,6 +341,15 @@
             <option value="amazonMusic">Amazon Music</option>
           </select>
         </div>
+
+        <!-- PC用 更新ボタン -->
+        <button type="button" onclick="handleManualRefresh()" title="最新データに更新"
+          class="hidden sm:inline-flex items-center justify-center px-3 py-2 rounded-lg bg-surface hover:bg-surfaceSubtle border border-hairline text-ink text-xs font-bold cursor-pointer">
+          <svg class="refresh-sync-icon w-4 h-4 text-inkMuted" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+          </svg>
+          <span class="ml-1.5">更新</span>
+        </button>
 
         <!-- PC用 設定ボタン -->
         <button onclick="openSettingsModal()" title="メンバー設定・開発用メニュー"
@@ -855,7 +881,7 @@
       <div class="px-5 sm:px-6 py-3.5 border-b border-hairline flex items-center justify-between shrink-0">
         <div>
           <h3 class="text-base sm:text-lg font-extrabold tracking-tight text-ink">印象評価</h3>
-          <p class="text-xs text-inkMuted">この曲の評価をしてみましょう（個人が特定されない形で実験に使うかも）</p>
+          <p class="text-xs text-inkMuted">聴きながら自分の名前を選んでポチポチ記録できます</p>
         </div>
         <button type="button" onclick="closeModal('eval-modal')" title="閉じる" class="p-2 rounded-lg hover:bg-surfaceSubtle text-inkMuted hover:text-ink cursor-pointer">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -1325,9 +1351,34 @@
     // ==========================================
     // 3. Google Apps Script (GAS) 通信・同期
     // ==========================================
+    async function handleManualRefresh() {
+      const icons = document.querySelectorAll('.refresh-sync-icon');
+      icons.forEach(el => el.classList.add('animate-spin'));
+      try {
+        if (state.gasUrl) {
+          await syncSongsFromGas(true);
+        } else {
+          renderAll();
+          showToast('最新の状態です');
+        }
+      } finally {
+        setTimeout(() => {
+          icons.forEach(el => el.classList.remove('animate-spin'));
+        }, 300);
+      }
+    }
+
     function setSyncStatus(mode, text) {
       const dot = document.getElementById('sync-status-dot');
       const label = document.getElementById('sync-status-text');
+      const refreshIcons = document.querySelectorAll('.refresh-sync-icon');
+      refreshIcons.forEach(icon => {
+        if (mode === 'syncing') {
+          icon.classList.add('animate-spin');
+        } else {
+          icon.classList.remove('animate-spin');
+        }
+      });
       if (label) label.textContent = text;
       if (!dot) return;
 
@@ -1628,6 +1679,75 @@
         return `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`;
       }
       return '';
+    }
+
+    // ジャケット画像上部の明度を解析し、背景が濃い場合はUIを自動で白字に切り替える
+    function handleCoverImageLoad(imgEl) {
+      if (!imgEl) return;
+      const container = imgEl.closest('[data-cover-tone]');
+      if (!container) return;
+
+      try {
+        const w = imgEl.naturalWidth || 0;
+        const h = imgEl.naturalHeight || 0;
+        if (!w || !h) return;
+
+        const size = 32;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        if (!ctx) return;
+
+        // object-cover と同じ中央トリミング範囲を描画
+        const srcSize = Math.min(w, h);
+        const sx = (w - srcSize) / 2;
+        const sy = (h - srcSize) / 2;
+        ctx.drawImage(imgEl, sx, sy, srcSize, srcSize, 0, 0, size, size);
+
+        // 名前・ボタンが重なる上部30%のピクセル輝度をサンプリング
+        const sampleRows = Math.max(1, Math.floor(size * 0.3));
+        const pixels = ctx.getImageData(0, 0, size, sampleRows).data;
+        let luminanceSum = 0;
+        let darkPixelCount = 0;
+        const pixelTotal = size * sampleRows;
+
+        for (let i = 0; i < pixels.length; i += 4) {
+          const lum = 0.299 * pixels[i] + 0.587 * pixels[i + 1] + 0.114 * pixels[i + 2];
+          luminanceSum += lum;
+          if (lum < 120) darkPixelCount++;
+        }
+
+        const avgLuminance = luminanceSum / pixelTotal;
+        const darkRatio = darkPixelCount / pixelTotal;
+        const isDarkTop = avgLuminance < 145 || darkRatio >= 0.45;
+        container.setAttribute('data-cover-tone', isDarkTop ? 'dark' : 'light');
+      } catch (e) {
+        // CORS制限等でピクセル取得できない場合は読みやすいダークガラス白字にフォールバック
+        container.setAttribute('data-cover-tone', 'dark');
+      }
+    }
+
+    function handleCoverImageError(imgEl) {
+      if (!imgEl) return;
+      const container = imgEl.closest('[data-cover-tone]');
+      // crossOrigin="anonymous" による読み込み拒否だった場合は通常読み込みへ再試行
+      if (imgEl.hasAttribute('crossorigin') && !imgEl.dataset.retriedWithoutCors) {
+        imgEl.dataset.retriedWithoutCors = '1';
+        imgEl.removeAttribute('crossorigin');
+        if (container) container.setAttribute('data-cover-tone', 'dark');
+        const currentSrc = imgEl.getAttribute('src');
+        imgEl.setAttribute('src', currentSrc);
+        return;
+      }
+      // 画像自体が取得できない場合は黒レコード盤フォールバック（白字UI）を表示
+      imgEl.style.display = 'none';
+      if (imgEl.nextElementSibling) {
+        imgEl.nextElementSibling.style.display = 'flex';
+      }
+      if (container) {
+        container.setAttribute('data-cover-tone', 'dark');
+      }
     }
 
     function toggleListened(songId, btnEl, event) {
@@ -1988,33 +2108,33 @@
       return `
         <article style="--stagger: ${Math.min(staggerIdx, 18)}"
           class="card-enter min-w-0 w-full bg-surface border border-hairline rounded-2xl overflow-hidden flex flex-col transition-opacity ${isListened ? 'opacity-60' : ''}">
-          <!-- ジャケット画像エリア -->
-          <div class="relative aspect-square w-full bg-surfaceSubtle overflow-hidden">
+          <!-- ジャケット画像エリア（背景の濃さに応じて data-cover-tone が light / dark に自動切替） -->
+          <div data-cover-tone="${artUrl ? 'light' : 'dark'}" class="relative aspect-square w-full bg-surfaceSubtle overflow-hidden">
             ${artUrl
-              ? `<img src="${escapeHtml(artUrl)}" alt="${escapeHtml(cleanTitle)}" loading="lazy" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">`
+              ? `<img src="${escapeHtml(artUrl)}" alt="${escapeHtml(cleanTitle)}" crossorigin="anonymous" loading="lazy" onload="handleCoverImageLoad(this)" onerror="handleCoverImageError(this)" class="w-full h-full object-cover">`
               : ''}
             <div class="${artUrl ? 'hidden' : 'flex'} w-full h-full items-center justify-center bg-ink text-paper">
               <div class="w-10 h-10 rounded-full bg-vermilion border-2 border-paper"></div>
             </div>
 
             <!-- 左上：投稿メンバー名 -->
-            <span class="absolute top-2 left-2 max-w-[62%] truncate px-2 py-0.5 rounded-full bg-paper/92 backdrop-blur-xs border border-hairline text-[10px] sm:text-[11px] font-extrabold text-ink shadow-2xs">
+            <span class="cover-ui-pill absolute top-2 left-2 max-w-[62%] truncate px-2.5 py-0.5 rounded-full border text-[10px] sm:text-[11px] font-extrabold shadow-xs">
               ${escapeHtml(cleanMember)}
             </span>
 
             <!-- 右上：視聴チェック & 編集ボタン -->
             <div class="absolute top-2 right-2 flex items-center gap-1">
               <button type="button" onclick="openEditModal('${safeId}', event)" title="編集"
-                class="w-7 h-7 rounded-full bg-paper/92 hover:bg-white backdrop-blur-xs border border-hairline flex items-center justify-center text-inkMuted hover:text-ink shadow-2xs cursor-pointer">
+                class="cover-ui-btn w-7 h-7 rounded-full border flex items-center justify-center shadow-xs cursor-pointer">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487z" />
                 </svg>
               </button>
               <button type="button" onclick="toggleListened('${safeId}', this, event)" title="${isListened ? '未聴に戻す' : '視聴済みにする'}"
-                class="w-7 h-7 rounded-full backdrop-blur-xs border flex items-center justify-center shadow-2xs cursor-pointer ${
+                class="w-7 h-7 rounded-full border flex items-center justify-center shadow-xs cursor-pointer ${
                   isListened
                     ? 'bg-forest border-forest text-white'
-                    : 'bg-paper/92 hover:bg-white border-hairline text-inkMuted hover:text-ink'
+                    : 'cover-ui-btn'
                 }">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
