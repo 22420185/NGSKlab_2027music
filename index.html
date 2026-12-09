@@ -3464,21 +3464,6 @@ function doPost(e) {
       document.body.removeChild(temp);
       showToast('songs・configシート完全対応版の GASコードをコピーしました');
     }
-        break;
-      }
-    }
-  }
-  return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
-}`;
-
-      const temp = document.createElement('textarea');
-      temp.value = code;
-      document.body.appendChild(temp);
-      temp.select();
-      document.execCommand('copy');
-      document.body.removeChild(temp);
-      showToast('メンバー別評価対応版の GASコード（コード.gs）をコピーしました');
-    }
 
     async function saveMembersList() {
       const inputs = document.querySelectorAll('.member-name-input');
