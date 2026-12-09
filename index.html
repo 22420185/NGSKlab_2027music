@@ -889,11 +889,14 @@
 
         <!-- 評価者の選択 -->
         <div class="bg-paper border border-hairline rounded-xl p-3.5 space-y-3.5">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <label for="eval-member-select" class="text-xs font-extrabold text-ink">評価するメンバー（あなたの名前）</label>
-            <select id="eval-member-select" onchange="onEvalMemberChange()"
-              class="rounded-lg border border-hairline bg-surface px-3 py-2 text-base sm:text-sm font-extrabold text-ink focus:outline-none focus:border-ink sm:min-w-[180px]">
-            </select>
+          <div class="space-y-1">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <label for="eval-member-select" class="text-xs font-extrabold text-ink">評価するメンバー（あなたの名前） <span class="text-vermilion">*</span></label>
+              <select id="eval-member-select" onchange="onEvalMemberChange()"
+                class="rounded-lg border border-hairline bg-surface px-3 py-2 text-base sm:text-sm font-extrabold text-ink focus:outline-none focus:border-ink sm:min-w-[195px]">
+              </select>
+            </div>
+            <p class="text-[10px] text-inkMuted">※間違えて別の人の名前で押した場合は、その名前を選んで下の削除ボタンから消せます</p>
           </div>
 
           <!-- 印象タグ（複数選択） -->
@@ -944,7 +947,7 @@
           <div class="flex items-center justify-between gap-2 pt-1">
             <button id="eval-delete-my-btn" type="button" onclick="deleteMyEvaluation()"
               class="hidden px-3 py-2 rounded-lg border border-vermilion/30 bg-vermilion/5 hover:bg-vermilion/15 text-vermilion text-xs font-extrabold cursor-pointer">
-              この人の評価を削除
+              選択中の人の評価を削除
             </button>
             <button id="eval-submit-btn" type="button" onclick="submitSongEvaluation()"
               class="ripple-btn ml-auto px-5 py-2.5 rounded-xl bg-vermilion hover:bg-vermilionHover text-white text-xs sm:text-sm font-extrabold shadow-sm cursor-pointer">
@@ -2186,12 +2189,20 @@
     function populateMemberSelect(selectedMember) {
       const select = document.getElementById('single-member-select');
       if (!select) return;
-      select.innerHTML = state.members.map(m =>
-        `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`
-      ).join('');
-      const lastMember = selectedMember || localStorage.getItem(STORAGE_KEYS.LAST_MEMBER) || state.members[0];
-      if (state.members.includes(lastMember)) {
-        select.value = lastMember;
+      const options = [
+        `<option value="">選択してください</option>`,
+        ...state.members.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`)
+      ];
+      select.innerHTML = options.join('');
+
+      const savedMember = selectedMember
+        || localStorage.getItem(STORAGE_KEYS.LAST_MEMBER)
+        || localStorage.getItem(STORAGE_KEYS.LAST_EVALUATOR)
+        || '';
+      if (savedMember && state.members.includes(savedMember)) {
+        select.value = savedMember;
+      } else {
+        select.value = '';
       }
     }
 
@@ -2330,6 +2341,12 @@
 
       const title = titleInput ? titleInput.value.trim() : '';
       const artist = artistInput ? artistInput.value.trim() : '';
+      const member = memberSelect ? memberSelect.value.trim() : '';
+      if (!member) {
+        triggerShake(memberSelect);
+        showToast('投稿メンバーを選択してください');
+        return;
+      }
       if (!title) {
         triggerShake(titleInput);
         showToast('曲名を入力してください');
@@ -2342,7 +2359,6 @@
       }
 
       const editId = document.getElementById('edit-song-id').value.trim();
-      const member = memberSelect ? memberSelect.value : state.members[0];
       const selectedWeekIso = weekSelect ? weekSelect.value : getSeminarWednesdayIso(getTodayString());
       const rawUrl = urlInput ? extractFirstHttpUrl(urlInput.value) || urlInput.value.trim() : '';
       const comment = commentInput ? commentInput.value.trim() : '';
@@ -2354,6 +2370,9 @@
 
       try {
         localStorage.setItem(STORAGE_KEYS.LAST_MEMBER, member);
+        if (!localStorage.getItem(STORAGE_KEYS.LAST_EVALUATOR)) {
+          localStorage.setItem(STORAGE_KEYS.LAST_EVALUATOR, member);
+        }
       } catch (e) {}
 
       // 投稿日の決定（新規時は今日、ただし別の週を選んだ場合はその週の水曜日に合わせる）
@@ -2532,6 +2551,34 @@
     // ==========================================
     // 7. 聴きながら印象評価モーダル（メンバー別）
     // ==========================================
+    function renderEvalMemberOptions(song, preferredMember = '') {
+      const memberSelect = document.getElementById('eval-member-select');
+      if (!memberSelect) return;
+
+      const evals = Array.isArray(song?.evaluations) ? song.evaluations : [];
+      const evaluatedSet = new Set(evals.map(ev => displayCleanText(ev.evaluator)));
+
+      const options = [
+        `<option value="">選択してください</option>`,
+        ...state.members.map((m) => {
+          const mark = evaluatedSet.has(m) ? '（評価済み）' : '';
+          return `<option value="${escapeHtml(m)}">${escapeHtml(m)}${mark}</option>`;
+        })
+      ];
+      memberSelect.innerHTML = options.join('');
+
+      const targetMember = preferredMember
+        || localStorage.getItem(STORAGE_KEYS.LAST_EVALUATOR)
+        || localStorage.getItem(STORAGE_KEYS.LAST_MEMBER)
+        || '';
+
+      if (targetMember && state.members.includes(targetMember)) {
+        memberSelect.value = targetMember;
+      } else {
+        memberSelect.value = '';
+      }
+    }
+
     function openEvalModal(songId, event) {
       if (event) {
         event.preventDefault();
@@ -2547,20 +2594,7 @@
       const hiddenIdInput = document.getElementById('eval-song-id');
       if (hiddenIdInput) hiddenIdInput.value = state.evalSongId;
 
-      // メンバー選択肢をセット（前回評価したメンバーを優先選択）
-      const memberSelect = document.getElementById('eval-member-select');
-      if (memberSelect) {
-        memberSelect.innerHTML = state.members.map(m =>
-          `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`
-        ).join('');
-        const lastEvalMember = localStorage.getItem(STORAGE_KEYS.LAST_EVALUATOR)
-          || localStorage.getItem(STORAGE_KEYS.LAST_MEMBER)
-          || state.members[0];
-        if (state.members.includes(lastEvalMember)) {
-          memberSelect.value = lastEvalMember;
-        }
-      }
-
+      renderEvalMemberOptions(song);
       renderEvalSongHeader(song);
       onEvalMemberChange();
 
@@ -2618,7 +2652,18 @@
       const deleteBtn = document.getElementById('eval-delete-my-btn');
       if (!song || !memberSelect) return;
 
-      const evaluator = memberSelect.value;
+      const evaluator = memberSelect.value.trim();
+      if (!evaluator) {
+        state.evalSelectedTags = new Set();
+        state.evalValence = 3;
+        state.evalArousal = 3;
+        if (memoInput) memoInput.value = '';
+        if (deleteBtn) deleteBtn.classList.add('hidden');
+        renderEvalTagsSelector();
+        renderEvalScaleButtons();
+        return;
+      }
+
       const evals = Array.isArray(song.evaluations) ? song.evaluations : [];
       const existing = evals.find(ev => displayCleanText(ev.evaluator) === evaluator);
 
@@ -2728,12 +2773,20 @@
       const submitBtn = document.getElementById('eval-submit-btn');
       if (songIdx === -1 || !memberSelect) return;
 
-      const evaluator = memberSelect.value;
+      const evaluator = memberSelect.value.trim();
+      if (!evaluator) {
+        triggerShake(memberSelect);
+        showToast('評価するメンバーを選択してください');
+        return;
+      }
       const memo = memoInput ? memoInput.value.trim() : '';
       const tagsArr = Array.from(state.evalSelectedTags);
 
       try {
         localStorage.setItem(STORAGE_KEYS.LAST_EVALUATOR, evaluator);
+        if (!localStorage.getItem(STORAGE_KEYS.LAST_MEMBER)) {
+          localStorage.setItem(STORAGE_KEYS.LAST_MEMBER, evaluator);
+        }
       } catch (e) {}
 
       const song = state.songs[songIdx];
@@ -2761,6 +2814,7 @@
       state.songs[songIdx] = updatedSong;
       saveSongsToLocal();
 
+      renderEvalMemberOptions(updatedSong, evaluator);
       document.getElementById('eval-delete-my-btn')?.classList.remove('hidden');
       renderSongsGrid();
       showToast(`${evaluator}の評価を保存しました`);
@@ -2782,7 +2836,12 @@
       const memberSelect = document.getElementById('eval-member-select');
       if (songIdx === -1 || !memberSelect) return;
 
-      const evaluator = memberSelect.value;
+      const evaluator = memberSelect.value.trim();
+      if (!evaluator) {
+        triggerShake(memberSelect);
+        showToast('削除するメンバーを選択してください');
+        return;
+      }
       const song = state.songs[songIdx];
       const nextEvals = (Array.isArray(song.evaluations) ? song.evaluations : [])
         .filter(ev => displayCleanText(ev.evaluator) !== evaluator);
@@ -2794,6 +2853,7 @@
       state.songs[songIdx] = updatedSong;
       saveSongsToLocal();
 
+      renderEvalMemberOptions(updatedSong, evaluator);
       onEvalMemberChange();
       renderSongsGrid();
       showToast(`${evaluator}の評価を削除しました`);
